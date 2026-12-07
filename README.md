@@ -84,6 +84,7 @@ Of course, alternatively you could increase memory usage and PHP time-outs by de
 
 - Make sure you have enough disk space
 - Behind a reverse proxy that changes the protocol, the host or the path on the way, such as one that serves Nextcloud under a directory, set `overwriteprotocol`, `overwritehost` and `overwritewebroot` in Nextcloud's `config.php` as the [Nextcloud documentation](https://docs.nextcloud.com/server/latest/admin_manual/configuration_server/reverse_proxy_configuration.html) describes. The built-in server's URLs follow these settings.
+- If the editor starts loading and then shows "Well, this is embarrassing, we cannot connect to your document" or "The server has been disconnected", and `coolwsd.log` has nothing about it, a web server rate limiter may be refusing the requests. The editor sends all its messages as many small POST requests to the same path, `apps/richdocumentscode/proxy.php`, and rate limiters such as Apache's `mod_evasive` count requests per URL, so with the default `DOSPageCount 2` (per one-second `DOSPageInterval`) they block the client and every later request, including reconnects. The refused request is answered by the web server's own error page and never reaches `coolwsd`. Raise the limit, for example `DOSPageCount 50`, or add your network to `DOSWhitelist` (for example `DOSWhitelist 192.168.1.*`), and reload Apache.
 - Check the logs:
   - `nextcloud.log`
   - container logs (if applicable)
