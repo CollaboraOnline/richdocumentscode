@@ -10,6 +10,7 @@ OC.L10N.register(
     "You have the Collabora Online app enabled. For further information and configuration, please check:" : "Sul on Collabora Online'i rakendus lülitaud sisse. Lisateavet ja seadistusi võid leida siit:",
     "Administration settings > Nextcloud Office" : "Haldusseadistused > Nextcloudi kontorirakendus",
     "The Built-in CODE Server is designed to work with the Nextcloud Office app." : "Sisseehitatud CODE Server on mõeldud toimima koos Nextcloudi kontorirakendysega.",
-    "Install it from the Nextcloud App Store." : "Paigalda ta Nextcloudi rakendustepoest."
+    "Install it from the Nextcloud App Store." : "Paigalda ta Nextcloudi rakendustepoest.",
+    "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "Sinu Collabora Online'i rakenduse paigalduse kontrollimisel tekkis viga. Sa võid sellest veast anda teada ja sel puhul kasuta silti: <em>richdocuments-EnabledCheckFailed</em>"
 },
 "nplurals=2; plural=(n != 1);");
