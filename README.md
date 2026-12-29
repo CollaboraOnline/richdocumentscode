@@ -79,7 +79,7 @@ Tested on AlmaLinux 9 with Apache and PHP-FPM.
 
 ### Port
 
-The CODE Server listens on port 9983 of the local network interface. Set another port, from 1024 to 65535, when a different program uses that one, or when several Nextcloud servers on one machine use the built-in CODE Server. Each of them needs a port of its own:
+The CODE Server listens on port 9983 of the local network interface. Set another port, from 1024 to 65535, when a different program uses that one, or when several Nextcloud servers on one machine use the built-in CODE Server. Each of them needs a port of its own, which no other program uses:
 
 ```
 sudo -u wwwrun php ./occ config:app:set richdocumentscode port --value=9984

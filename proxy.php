@@ -191,6 +191,14 @@ function startCoolwsd()
     $launcherPid = 0;
     if ($lock)
     {
+        // coolwsd can listen only on a port that is free
+        if (isCoolwsdListening())
+        {
+            fclose($lock);
+            @unlink("$lockfile");
+            startFailed('launch_failed', "Another program listens on port $port, so the built-in office server cannot start. Stop that program, or give the built-in office server another port with the port setting.", 503);
+        }
+
         // We start a new server, we don't need stale pidfile around
         \OCA\RichDocumentsCODE\Coolwsd::removePidFiles();
 
@@ -299,9 +307,9 @@ function hostSettingsChanged()
     return $current !== $started;
 }
 
-// Stops coolwsd, and starts it again unless another request already has. Returns false when a
-// coolwsd this proxy cannot find keeps the port, as when its pid file is gone and /proc cannot be
-// read: a new coolwsd would only fail to bind the port, and the old one has to be stopped by hand.
+// Stops coolwsd, and starts it again unless another request already has. Returns false when the
+// port is still taken after that, by another program or by a coolwsd this proxy cannot find, as
+// when its pid file is gone and /proc cannot be read: a new coolwsd could not listen there.
 function restartCoolwsd()
 {
     global $port;
@@ -316,7 +324,7 @@ function restartCoolwsd()
     {
         if (isCoolwsdListening())
         {
-            error_log("richdocumentscode (proxy.php) a coolwsd of another release or user keeps port $port, and no pid file or /proc entry names it. Stop it by hand.");
+            error_log("richdocumentscode (proxy.php) another program, or a coolwsd that no pid file or /proc entry names, listens on port $port. Stop it, or give the built-in office server another port with the port setting.");
             return false;
         }
         startCoolwsd();
@@ -485,6 +493,13 @@ if (startsWith($request, '/hosting/capabilities') && !isCoolwsdRunning()) {
 // a dedicated thread, then we have a server missing in action.
 $local = @fsockopen("127.0.0.1", $port, $errno, $errstr, 3);
 
+// The requests are for the coolwsd of this app. While none runs, the port belongs to another program.
+if ($local && !isCoolwsdRunning())
+{
+    fclose($local);
+    $local = false;
+}
+
 // Without settings of its own this app has started no coolwsd, and what listens on the port is
 // another program or the coolwsd of another Nextcloud server
 $hasOwnSettings = \OCA\RichDocumentsCODE\HostFile::hasOwnSettings();
@@ -555,8 +570,7 @@ if ($local && startsWith($request, '/hosting/discovery') && hostSettingsChanged(
     fclose($local);
     $local = false;
     if (!restartCoolwsd())
-        // The old coolwsd keeps serving until it is stopped by hand
-        $local = @fsockopen("127.0.0.1", $port, $errno, $errstr, 3);
+        errorExit("The built-in office server cannot start, because another program listens on port $port.", 503);
 }
 
 // Start the appimage if necessary

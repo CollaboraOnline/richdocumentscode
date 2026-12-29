@@ -35,6 +35,8 @@ $tmpDir = sys_get_temp_dir() . '/richdocumentscode-test-' . getmypid();
 $settingsDir = $tmpDir . '/richdocumentscode-' . posix_geteuid();
 mkdir($tmpDir, 0700);
 mkdir($settingsDir, 0700);
+require __DIR__ . '/host-settings.php';
+run_as_coolwsd($settingsDir);
 touch($tmpDir . '/enabled');
 
 $settings = [

@@ -212,6 +212,25 @@ $checks['old AppImage: its coolwsd was stopped'] = wait_until_gone((int)@file_ge
 file_put_contents($appImage, $script);
 $one = answer('one');
 
+// Another program has the port of the app, and no coolwsd of the app runs
+@unlink("$base-9984/coolwsd.failed");
+$other = stream_socket_server('tcp://127.0.0.1:9984', $errno, $error);
+$output = run(['--request', "$tmpDir/two"]);
+$received = '';
+while ($connection = @stream_socket_accept($other, 0)) {
+    stream_set_timeout($connection, 0, 200000);
+    $received .= fread($connection, 8192);
+    fclose($connection);
+}
+fclose($other);
+$checks['port of another program: the error names the port'] = str_contains($output, 'Another program listens on port 9984');
+$checks['port of another program: it gets no request'] = $received === '';
+$checks['port of another program: no start lock left behind'] = !file_exists("$base-9984/coolwsd.lock");
+$two = answer('two');
+$checks['port free again: coolwsd starts there'] = $two['port'] === '9984';
+posix_kill($two['pid'], 15);
+wait_until_gone($two['pid']);
+
 // The temporary directory was emptied: first only this app has no port file and settings, and the
 // other one runs on the default port, then there are no settings at all
 exec("rm -rf $base-9984 $base/port-*");

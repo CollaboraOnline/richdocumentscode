@@ -130,12 +130,13 @@ class Coolwsd
         return $pids;
     }
 
-    // The pids of this user's running coolwsd processes: the one the pid file names, or else any
-    // found in /proc
+    // The pids of this user's coolwsd processes that run for this app's port: the one the pid file
+    // names, or else any found in /proc
     public static function pids(): array
     {
-        if (self::pidFileIsLive())
-            return [self::pidFromFile()];
+        $pid = self::pidFromFile();
+        if (self::isPid($pid) && !self::hasOtherPort($pid, HostFile::port()))
+            return [$pid];
         return self::findPids();
     }
 
