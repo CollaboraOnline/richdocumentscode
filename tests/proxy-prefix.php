@@ -70,6 +70,7 @@ $cases = [
     ['overwritten host only', $settings + ['overwriteHost' => 'cloud.example.com'], true, '127.0.0.1', 'https://cloud.example.com/proxy.php?req='],
     ['overwritten path only', $settings + ['proxyPath' => '/nc/apps/richdocumentscode/proxy.php'], false, '127.0.0.1', 'http://localhost/nc/apps/richdocumentscode/proxy.php?req='],
     ['ProxyPrefix sent by the client', $settings, false, '127.0.0.1', $plain, ['ProxyPrefix' => 'http://other.example.com/proxy.php?req=']],
+    ['cookies and a token sent by the client', $settings, false, '127.0.0.1', $plain, ['Cookie' => 'nc_session_id=abc; nc_token=def', 'cookie' => 'oc_sessionPassphrase=ghi', 'Authorization' => 'Bearer jkl']],
 ];
 $failures = 0;
 
@@ -122,7 +123,10 @@ foreach ($cases as $case) {
     fclose($pipes[1]);
     fclose($pipes[2]);
     $status = proc_close($process);
-    $passed = $status === 0 && $stderr === '' && $actual === $expected;
+    // The cookies of Nextcloud stay with the proxy, and a token for coolwsd goes on
+    $otherHeaders = !preg_match('/^Cookie:/mi', $request)
+        && (!isset($clientHeaders['Authorization']) || str_contains($request, "\r\nAuthorization: " . $clientHeaders['Authorization'] . "\r\n"));
+    $passed = $status === 0 && $stderr === '' && $actual === $expected && $otherHeaders;
     if (!$passed) {
         $failures++;
     }

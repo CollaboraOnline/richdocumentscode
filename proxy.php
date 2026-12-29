@@ -729,9 +729,11 @@ if ($clientAddress === ($_SERVER['SERVER_ADDR'] ?? ''))
     $clientAddress = '127.0.0.1';
 $forwardedFor = [];
 
-// Header names are case-insensitive, and arrive in lower case over HTTP/2.
+// Header names are case-insensitive, and arrive in lower case over HTTP/2. The cookies are those
+// of Nextcloud, which the browser sends to every address of the site. coolwsd knows its clients by
+// the tokens in their requests, so the cookies stay here.
 $ownHeaders = ['connection', 'keep-alive', 'proxy-connection', 'proxy-authorization', 'te', 'trailer',
-    'transfer-encoding', 'upgrade', 'expect', 'content-length', 'x-forwarded-for', 'proxyprefix'];
+    'transfer-encoding', 'upgrade', 'expect', 'content-length', 'x-forwarded-for', 'proxyprefix', 'cookie'];
 foreach ($headers as $header => $value)
 {
     if (strcasecmp($header, 'Connection') === 0)
