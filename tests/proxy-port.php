@@ -12,7 +12,7 @@ if (($argv[1] ?? '') === '--request') {
     if (!function_exists('getallheaders')) {
         function getallheaders() { return []; }
     }
-    $_SERVER = ['QUERY_STRING' => 'req=/hosting/discovery', 'REQUEST_METHOD' => 'GET', 'SERVER_PROTOCOL' => 'HTTP/1.1',
+    $_SERVER = ['QUERY_STRING' => $argv[3] ?? 'req=/hosting/discovery', 'REQUEST_METHOD' => 'GET', 'SERVER_PROTOCOL' => 'HTTP/1.1',
         'HTTP_HOST' => 'localhost', 'REMOTE_ADDR' => '127.0.0.1', 'SCRIPT_NAME' => '/proxy.php'] + $_SERVER;
     require $argv[2] . '/proxy.php';
     exit(0);
@@ -138,7 +138,7 @@ foreach (['one', 'two'] as $app) {
     chmod("$tmpDir/$app/collabora/coolwsd", 0755);
     // It ends without an error when coolwsd is asked to stop, as the real one does
     file_put_contents("$tmpDir/$app/collabora/Collabora_Online.AppImage",
-        "#!/bin/sh\n[ -n \"\$LD_TRACE_LOADED_OBJECTS\" ] && exit 0\n\"\$(dirname \"\$0\")/coolwsd\" --port=\"\${COOLWSD_PORT:-9983}\" \"\$@\"\nexit 0\n");
+        "#!/bin/sh\n[ -n \"\$LD_TRACE_LOADED_OBJECTS\" ] && exit 0\necho launch >> \"\$(dirname \"\$0\")/launches\"\n\"\$(dirname \"\$0\")/coolwsd\" --port=\"\${COOLWSD_PORT:-9983}\" \"\$@\"\nexit 0\n");
     chmod("$tmpDir/$app/collabora/Collabora_Online.AppImage", 0755);
     mkdir(dirname(enabled_path($app)), 0700, true);
     touch(enabled_path($app));
@@ -266,6 +266,18 @@ $checks['emptied directory: the other app still works'] = answer('one') === $one
 unlink("$base/coolwsd-hosts.json");
 unlink("$base/coolwsd-hosts-started.json");
 $checks['no settings: no request goes to what listens on the port'] = str_contains(run(['--request', "$tmpDir/two"]), 'Open any Nextcloud page');
+
+// The settings on the port are those of the other app, and nothing listens there
+write_settings($base, 'one');
+posix_kill($one['pid'], 15);
+wait_until_gone($one['pid']);
+$launches = count((array)@file("$tmpDir/two/collabora/launches"));
+$output = run(['--request', "$tmpDir/two", 'status']);
+sleep(1);
+$checks['settings of the other app: the status is starting'] = $output === '{"status":"starting"}';
+$checks['settings of the other app: this app starts no coolwsd with them'] = count((array)@file("$tmpDir/two/collabora/launches")) === $launches;
+$output = run(['--request', "$tmpDir/two"]);
+$checks['settings of the other app: a request asks to open a Nextcloud page'] = str_contains($output, 'Open any Nextcloud page');
 
 foreach (['float:9984', '80', '65536', '99840', '09984', '9984 x', 'abc', '-9984'] as $value) {
     $warnings = json_decode(run(['--update', "$tmpDir/two", $value]), true);

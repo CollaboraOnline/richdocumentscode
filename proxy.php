@@ -114,7 +114,7 @@ function startFailed($error, $message, $code)
 }
 
 // Starts coolwsd unless it is already starting. Returns false, starting nothing, when Nextcloud has
-// not written the host settings yet.
+// not written the host settings of this app yet.
 function startCoolwsd()
 {
     global $appImage;
@@ -125,7 +125,7 @@ function startCoolwsd()
     global $port;
 
     $settingsText = \OCA\RichDocumentsCODE\HostFile::readCurrent();
-    if ($settingsText === "")
+    if ($settingsText === "" || !\OCA\RichDocumentsCODE\HostFile::hasOwnSettings())
         return false;
 
     // A stamp from the future, as after the clock was set back, is ignored
