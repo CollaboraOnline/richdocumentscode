@@ -178,6 +178,32 @@ class HostFile
         return (!file_exists($dir) && !is_link($dir)) || self::isOwnedPlain($dir, true);
     }
 
+    // The names of the coolwsd settings that the coolwsd_options setting may change
+    public static function optionNames(): array
+    {
+        return array_keys(self::OPTIONS);
+    }
+
+    // The coolwsd settings in the text of the coolwsd_options setting, by name, or null when the
+    // text is not a JSON object. true, false and a whole number become the text coolwsd reads them
+    // as, and every other value is left as it is.
+    public static function optionsFromJson(string $text): ?array
+    {
+        $given = json_decode($text);
+        if (!is_object($given))
+            return null;
+        $options = [];
+        foreach (get_object_vars($given) as $name => $value)
+        {
+            if (is_bool($value))
+                $value = $value ? 'true' : 'false';
+            else if (is_int($value))
+                $value = (string)$value;
+            $options[$name] = $value;
+        }
+        return $options;
+    }
+
     // Whether the name is one of OPTIONS and the value is text that fits it
     public static function isValidOption($name, $value): bool
     {

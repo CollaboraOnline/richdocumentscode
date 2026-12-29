@@ -212,19 +212,15 @@ class HostConfig
         }
         if ($text === "")
             return [];
-        $given = json_decode($text);
-        if (!is_object($given))
+        $given = HostFile::optionsFromJson($text);
+        if ($given === null)
         {
             $this->warnings[] = "The coolwsd_options setting is not a string that holds a JSON object, so the built-in office server ignores it";
             return [];
         }
         $options = [];
-        foreach (get_object_vars($given) as $name => $value)
+        foreach ($given as $name => $value)
         {
-            if (is_bool($value))
-                $value = $value ? 'true' : 'false';
-            else if (is_int($value))
-                $value = (string)$value;
             if (HostFile::isValidOption($name, $value))
                 $options[$name] = $value;
             else
@@ -243,13 +239,19 @@ class HostConfig
         if ($directory === "")
             return "";
         $directory = rtrim($directory, '/') ?: '/';
-        // The u modifier rejects a path that is not UTF-8, as JSON could not hold it
-        if (!preg_match('/^\/[^\x00-\x1f\x7f]*\z/u', $directory) || !@is_dir($directory) || !@is_writable($directory))
+        if (!self::isUsableTmpDirectory($directory))
         {
             $this->warnings[] = "The temp_directory setting \"$directory\" is not the absolute path of a directory the web server can write to, inside open_basedir when that is set, so the built-in office server ignores it";
             return "";
         }
         return $directory;
+    }
+
+    // Whether the path is the absolute path of a directory the web server can write to. The u
+    // modifier rejects a path that is not UTF-8, as JSON could not hold it.
+    public static function isUsableTmpDirectory(string $directory): bool
+    {
+        return preg_match('/^\/[^\x00-\x1f\x7f]*\z/u', $directory) && @is_dir($directory) && @is_writable($directory);
     }
 
     // The overwriteprotocol setting, or "" with a warning when it is neither http nor https
@@ -331,25 +333,32 @@ class HostConfig
         return "$dataDir/appdata_$instanceId/$appId/enabled";
     }
 
-    // The app's port setting, or the default with a warning when it is not a port
-    private function port(string $appId): int
+    // The text of the app's port setting, "" when there is none, and "?" when it was stored as
+    // something that is not text or a whole number
+    public function portSetting(string $appId): string
     {
         try
         {
-            $port = trim($this->appConfig->getValueString($appId, 'port'));
+            return trim($this->appConfig->getValueString($appId, 'port'));
         }
         catch (\Throwable $e)
         {
             // The setting was stored with another type than string, of which a number is fine
             try
             {
-                $port = (string)$this->appConfig->getValueInt($appId, 'port');
+                return (string)$this->appConfig->getValueInt($appId, 'port');
             }
             catch (\Throwable $e)
             {
-                $port = "?";
+                return "?";
             }
         }
+    }
+
+    // The app's port setting, or the default with a warning when it is not a port
+    private function port(string $appId): int
+    {
+        $port = $this->portSetting($appId);
         if ($port === "")
             return HostFile::DEFAULT_PORT;
         if (HostFile::isValidPort($port))
@@ -383,6 +392,12 @@ class HostConfig
         {
             $this->logger->warning("Cannot stop the built-in office server on its earlier port: " . $e->getMessage());
         }
+    }
+
+    // What the last update found in the settings that the built-in office server cannot use
+    public function warnings(): array
+    {
+        return $this->warnings;
     }
 
     public function update(): void

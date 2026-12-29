@@ -17,18 +17,70 @@
 
 namespace OCA\RichDocumentsCODE\Settings;
 
+use OCA\RichDocumentsCODE\HostConfig;
+use OCA\RichDocumentsCODE\HostFile;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\TemplateResponse;
+use OCP\IAppConfig;
+use OCP\IRequest;
 use OCP\IURLGenerator;
 use OCP\Settings\ISettings;
+use OCP\Util;
 
 class Admin implements ISettings
 {
 	public function __construct(
 		private readonly IAppManager $appManager,
 		private readonly IURLGenerator $urlGenerator,
+		private readonly IAppConfig $appConfig,
+		private readonly IRequest $request,
+		private readonly HostConfig $hostConfig,
 	) {
 	}
+
+    // The text of an app setting, or "" when it was stored with another type than string
+    private function setting(string $key): string
+    {
+        try
+        {
+            return $this->appConfig->getValueString($this->getSection(), $key);
+        }
+        catch (\Throwable $e)
+        {
+            return "";
+        }
+    }
+
+    // What the form of the settings shows: the stored settings without the secrets, what the last
+    // save refused, and what the built-in office server cannot use in Nextcloud's settings as they
+    // are now
+    private function formParameters(): array
+    {
+        $appId = $this->getSection();
+        $this->hostConfig->update();
+
+        $stored = HostFile::optionsFromJson($this->setting('coolwsd_options')) ?? [];
+        $options = array_filter($stored, fn ($value, $name) => HostFile::isValidOption($name, $value), ARRAY_FILTER_USE_BOTH);
+        $flags = [];
+        foreach (Form::FLAGS as $name => $default)
+            $flags[$name] = ($options[$name] ?? ($default ? 'true' : 'false')) === 'true';
+        // Only the names of the fields of the form count
+        $fields = array_merge(['port', 'temp_directory'], HostFile::optionNames());
+        $refused = $this->request->getParam('refused', "");
+
+        return [
+            'saveUrl' => $this->urlGenerator->linkToRoute("$appId.settings.save"),
+            'port' => $this->hostConfig->portSetting($appId),
+            'defaultPort' => HostFile::DEFAULT_PORT,
+            'tmpDirectory' => trim($this->setting('temp_directory')),
+            'options' => array_diff_key($options, array_flip(Form::SECRETS)),
+            'flags' => $flags,
+            'storedSecrets' => array_values(array_intersect(Form::SECRETS, array_keys($options))),
+            'saved' => $this->request->getParam('saved') === '1',
+            'refused' => array_values(array_intersect($fields, is_string($refused) ? explode(',', $refused) : [])),
+            'warnings' => $this->hostConfig->warnings(),
+        ];
+    }
 
     /**
      * @return TemplateResponse
@@ -59,8 +111,9 @@ class Admin implements ISettings
             'richdocumentsAdminURL'    => $absoluteUrlAdmin,
             'appArch'   => $appArch,
             'appInstallUrl'    => $absoluteUrlAppInstall
-        ];
+        ] + $this->formParameters();
 
+        Util::addStyle($this->getSection(), 'admin');
         return new TemplateResponse('richdocumentscode', 'admin', $parameters);
     }
 

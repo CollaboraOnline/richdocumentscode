@@ -1,0 +1,50 @@
+/* The form of the Built-in CODE Server on the admin settings page */
+#CODE-settings-form h3 {
+	margin-top: 24px;
+	font-weight: bold;
+}
+
+#CODE-settings-form .CODE-settings-field label {
+	display: block;
+}
+
+#CODE-settings-form .CODE-settings-field input[type="text"],
+#CODE-settings-form .CODE-settings-field input[type="password"],
+#CODE-settings-form .CODE-settings-field select {
+	width: 400px;
+	max-width: 100%;
+}
+
+#CODE-settings-form .CODE-settings-field input[type="number"] {
+	width: 160px;
+}
+
+#CODE-settings-form .CODE-settings-field,
+#CODE-settings-form .CODE-settings-flag {
+	margin-bottom: 8px;
+}
+
+#CODE-settings-form em {
+	display: block;
+	color: var(--color-text-maxcontrast);
+}
+
+#CODE-settings-form .CODE-settings-refused {
+	display: block;
+	color: var(--color-error-text);
+}
+
+#CODE-settings-form .CODE-settings-saved {
+	color: var(--color-success-text);
+}
+
+#CODE-settings-form .CODE-settings-warnings {
+	margin: 8px 0;
+	padding: 8px 12px;
+	border-inline-start: 4px solid var(--color-warning);
+}
+
+#CODE-settings-form .CODE-settings-warnings ul {
+	list-style: disc;
+	padding-inline-start: 20px;
+}

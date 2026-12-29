@@ -109,7 +109,7 @@ Use `richdocumentscode_arm64` for the ARM64 app. The CODE Server restarts in the
 
 ### More settings of the CODE Server
 
-An admin can change some settings of the CODE Server, such as the server that checks grammar, with the app setting `coolwsd_options`. It holds a JSON object of settings, named by their path in `coolwsd.xml`:
+An admin can change some settings of the CODE Server, such as the server that checks grammar, on the page Administration settings > Built-in CODE Server of Nextcloud. The port and the temporary directory are there too. The page stores them as app settings, which can also be set on the command line. The settings of the CODE Server are in the app setting `coolwsd_options`, which holds a JSON object of settings, named by their path in `coolwsd.xml`:
 
 ```
 sudo -u wwwrun php ./occ config:app:set richdocumentscode coolwsd_options --sensitive --value='{"languagetool.enabled": true, "languagetool.base_url": "https://languagetool.example.com/v2"}'
