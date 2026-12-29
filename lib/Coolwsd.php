@@ -21,6 +21,9 @@ namespace OCA\RichDocumentsCODE;
 // only, so it works without Nextcloud loaded.
 class Coolwsd
 {
+    // The longest a start of coolwsd may take, in seconds, as on a small host unpacking the AppImage
+    public const START_TIMEOUT = 60 * 5;
+
     // The pid file is in the settings directory, which only this user can write to
     public static function pidPath(): string
     {
@@ -32,6 +35,14 @@ class Coolwsd
     public static function oldPidPath(): string
     {
         return HostFile::tmpDirectory() . '/coolwsd.pid';
+    }
+
+    // The pid files that can name this app's coolwsd. Earlier releases always used the default port.
+    private static function pidPaths(): array
+    {
+        if (HostFile::port() === HostFile::DEFAULT_PORT)
+            return [self::pidPath(), self::oldPidPath()];
+        return [self::pidPath()];
     }
 
     // Whether the pid is a live process of this user that the kernel knows as coolwsd. Any live pid
@@ -48,7 +59,7 @@ class Coolwsd
     public static function pidFromFile(): int
     {
         clearstatcache();
-        foreach ([self::pidPath(), self::oldPidPath()] as $path)
+        foreach (self::pidPaths() as $path)
         {
             if (!file_exists($path))
                 continue;
@@ -68,16 +79,40 @@ class Coolwsd
     // Removes the pid files before a start, so that a stale one is not taken for the new coolwsd
     public static function removePidFiles(): void
     {
-        foreach ([self::pidPath(), self::oldPidPath()] as $path)
+        foreach (self::pidPaths() as $path)
             if (file_exists($path))
                 @unlink($path);
     }
 
-    // The pids of this user's coolwsd processes found by name in /proc, or [] when /proc cannot be
-    // read. The pid file can be gone while coolwsd runs on, as when the temporary directory it was
-    // in is cleaned or replaced, and then this is the only way to find it.
-    public static function findPids(): array
+    // The lock that the request that starts coolwsd holds until coolwsd runs
+    public static function lockPath(): string
     {
+        return HostFile::directory() . '/coolwsd.lock';
+    }
+
+    // Whether a request is starting coolwsd. An older lock was left by a request that ended early.
+    public static function isStarting(): bool
+    {
+        clearstatcache();
+        return file_exists(self::lockPath()) && time() - (int)@filectime(self::lockPath()) <= self::START_TIMEOUT;
+    }
+
+    // Whether the process was started for another port than the one given, as the coolwsd of another
+    // Nextcloud server is
+    public static function hasOtherPort(int $pid, int $port): bool
+    {
+        foreach (explode("\0", (string)@file_get_contents("/proc/$pid/cmdline")) as $argument)
+            if (str_starts_with($argument, '--port='))
+                return $argument !== "--port=$port";
+        return false;
+    }
+
+    // The pids of this user's coolwsd processes for the port, by default the one of this app, found by
+    // name in /proc, or [] when /proc cannot be read. The pid file can be gone while coolwsd runs on, as when the
+    // temporary directory it was in is cleaned or replaced, and then this is the only way to find it.
+    public static function findPids(?int $port = null): array
+    {
+        $port ??= HostFile::port();
         $pids = [];
         $uid = posix_geteuid();
         foreach ((array)@scandir('/proc') as $entry)
@@ -88,7 +123,7 @@ class Coolwsd
             if ($stat === false || $stat['uid'] !== $uid)
                 continue;
             $comm = @file_get_contents("/proc/$entry/comm");
-            if ($comm !== false && rtrim($comm) === 'coolwsd')
+            if ($comm !== false && rtrim($comm) === 'coolwsd' && !self::hasOtherPort((int)$entry, $port))
                 $pids[] = (int)$entry;
         }
         return $pids;
@@ -108,10 +143,10 @@ class Coolwsd
         return self::pids() !== [];
     }
 
-    // Asks every running coolwsd of this user to stop
-    public static function stop(): void
+    // Asks the coolwsd processes given to stop, or else every one that runs for this app
+    public static function stop(?array $pids = null): void
     {
-        foreach (self::pids() as $pid)
+        foreach ($pids ?? self::pids() as $pid)
             posix_kill($pid, 15 /*SIGTERM*/);
     }
 }

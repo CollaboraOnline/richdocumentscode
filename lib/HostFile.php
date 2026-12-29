@@ -24,6 +24,7 @@ namespace OCA\RichDocumentsCODE;
 //                      IPv6 address in brackets
 //   lokAllowHosts      regular expressions for the hosts documents may fetch data from
 //   fontConfigUrl      the URL of richdocuments' font list, or "" for none
+//   appDirectory       the directory of the app that wrote the settings
 //   enabledPath        a file in the app's data directory that exists while the app is enabled
 //   overwriteProtocol  "http" or "https", Nextcloud's overwriteprotocol setting, or "" when unset
 //   overwriteHost      the host, with its port when it has one, the overwritehost setting, or ""
@@ -77,9 +78,57 @@ class HostFile
         return ini_get('upload_tmp_dir') ?: sys_get_temp_dir();
     }
 
-    public static function directory(): string
+    public const DEFAULT_PORT = 9983;
+    private static ?int $port = null;
+
+    private static function baseDirectory(): string
     {
         return self::tmpDirectory() . "/richdocumentscode-" . posix_geteuid();
+    }
+
+    // Each port has a directory of its own, so that the apps of several Nextcloud servers that run
+    // as one user do not share it
+    public static function directory(): string
+    {
+        $port = self::port();
+        return self::baseDirectory() . ($port === self::DEFAULT_PORT ? "" : "-$port");
+    }
+
+    // Holds the port when it is not the default one. The name comes from the path of this app, which
+    // is what tells the apps of several Nextcloud servers apart without Nextcloud loaded.
+    private static function portPath(): string
+    {
+        return self::baseDirectory() . '/port-' . substr(hash('sha256', dirname(__DIR__)), 0, 16);
+    }
+
+    // A web server user cannot listen on the ports below 1024
+    public static function isValidPort(string $port): bool
+    {
+        return preg_match('/^[1-9][0-9]{3,4}\z/', $port) === 1 && (int)$port >= 1024 && (int)$port <= 65535;
+    }
+
+    // The port coolwsd listens on. It is read once, so a request that takes long keeps to it.
+    public static function port(): int
+    {
+        return self::$port ??= self::readPort();
+    }
+
+    private static function readPort(): int
+    {
+        $path = self::portPath();
+        if (!self::isOwnedPlain(self::baseDirectory(), true) || !self::isOwnedPlain($path, false))
+            return self::DEFAULT_PORT;
+        $port = (string)@file_get_contents($path);
+        return self::isValidPort($port) ? (int)$port : self::DEFAULT_PORT;
+    }
+
+    public static function setPort(int $port): void
+    {
+        if ($port !== self::DEFAULT_PORT)
+            self::writeText(self::portPath(), (string)$port);
+        else if (self::isOwnedPlain(self::portPath(), false))
+            @unlink(self::portPath());
+        self::$port = null;
     }
 
     public static function path(): string
@@ -104,9 +153,8 @@ class HostFile
         return $type === ($directory ? 0040000 : 0100000);
     }
 
-    private static function ensureDirectory(): bool
+    private static function ensureDirectory(string $dir): bool
     {
-        $dir = self::directory();
         if (!file_exists($dir) && !is_link($dir))
             @mkdir($dir, 0700);
         if (!self::isOwnedPlain($dir, true))
@@ -157,6 +205,7 @@ class HostFile
             if (!is_string($settings[$key] ?? ""))
                 return false;
         return $settings['wopiHosts'] !== []
+            && is_string($settings['appDirectory'] ?? "")
             && is_string($settings['enabledPath'] ?? null) && str_starts_with($settings['enabledPath'], '/')
             && preg_match('/^([-a-zA-Z0-9._]+|\[[0-9a-fA-F:.]+\])$/', $settings['wopiGroupHost'] ?? '')
             && in_array($settings['overwriteProtocol'] ?? "", ["", "http", "https"], true)
@@ -169,7 +218,7 @@ class HostFile
     // The file's text, or "" when it is missing, not this user's, or does not hold valid settings
     public static function readText(string $path): string
     {
-        if (!self::isOwnedPlain(self::directory(), true) || !self::isOwnedPlain($path, false))
+        if (!self::isOwnedPlain(dirname($path), true) || !self::isOwnedPlain($path, false))
             return "";
         $text = @file_get_contents($path);
         if ($text === false || !self::isValid(json_decode($text, true)))
@@ -198,10 +247,28 @@ class HostFile
         return $text !== "" && !self::isEnabled($text);
     }
 
+    // Whether there are host settings, the current ones or else those coolwsd started with, and this
+    // app wrote them. After the temporary directory was emptied the port is the default one again
+    // until Nextcloud writes it, and the settings there can be those of another Nextcloud server.
+    public static function hasOwnSettings(): bool
+    {
+        $text = self::readCurrent() ?: self::readText(self::startedPath());
+        $directory = dirname(__DIR__);
+        return $text !== "" && (json_decode($text, true)['appDirectory'] ?? $directory) === $directory;
+    }
+
+    // Whether the settings in the file, the current ones or those coolwsd started with, were written
+    // for the Nextcloud server that has this enabledPath
+    public static function isWrittenFor(string $path, string $enabledPath): bool
+    {
+        $text = self::readText($path);
+        return $text !== "" && json_decode($text, true)['enabledPath'] === $enabledPath;
+    }
+
     // The file is replaced in one rename, so a reader sees either the old settings or the new ones
     public static function writeText(string $path, string $text): void
     {
-        if (!self::ensureDirectory())
+        if (!self::ensureDirectory(dirname($path)))
             return;
         if (self::isOwnedPlain($path, false) && @file_get_contents($path) === $text)
             return;

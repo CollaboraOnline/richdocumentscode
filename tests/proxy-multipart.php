@@ -35,16 +35,14 @@ if (!$server) {
     exit(1);
 }
 
-$tmpDir = sys_get_temp_dir() . '/richdocumentscode-test-' . getmypid();
-mkdir($tmpDir, 0700);
+require __DIR__ . '/host-settings.php';
+$tmpDir = make_settings_directory();
 // The proxy process of the case under way, stopped if the test ends early
 $process = null;
-register_shutdown_function(function () use ($tmpDir, &$process) {
+register_shutdown_function(function () use (&$process) {
     if (is_resource($process)) {
         proc_terminate($process);
     }
-    array_map('unlink', glob("$tmpDir/*"));
-    rmdir($tmpDir);
 });
 
 $html = "<!DOCTYPE html>\r\n<html><body><table><tr><td>42</td></tr></table></body></html>";

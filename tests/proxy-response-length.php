@@ -20,6 +20,9 @@ if (($argv[1] ?? '') === '--request') {
     exit(0);
 }
 
+require __DIR__ . '/host-settings.php';
+$tmpDir = make_settings_directory();
+
 $server = stream_socket_server('tcp://127.0.0.1:9983', $errno, $error);
 if (!$server) {
     fwrite(STDERR, "Cannot start test backend on localhost:9983: $error\n");
@@ -38,7 +41,7 @@ $cases = [
 $failures = 0;
 
 foreach ($cases as [$name, $expected, $following, $hasLength]) {
-    $process = proc_open([PHP_BINARY, __FILE__, '--request'], [
+    $process = proc_open([PHP_BINARY, '-d', "upload_tmp_dir=$tmpDir", __FILE__, '--request'], [
         0 => ['pipe', 'r'],
         1 => ['pipe', 'w'],
         2 => ['pipe', 'w'],
