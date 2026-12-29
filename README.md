@@ -26,12 +26,49 @@ Notes:
 
 - Linux x86-64 or ARM64 (aarch64) platform
 - 2 CPU cores
-- 1 GB RAM + 100 MB RAM / user
+- 1 GB RAM for a few open documents, and about 100 MB more for each further open document (see [Memory and disk](#memory-and-disk))
 - 100 kbit/s network bandwidth / user
-- 300 MB space on disk (800 MB in `/tmp`, or in the [temporary directory](#temporary-directory) set for the app, if not using FUSE)
-- Nextcloud 19 with the [Nextcloud Office app](https://apps.nextcloud.com/apps/richdocuments) 3.7.0 or higher
+- 300 MB space on disk for the app, and in `/tmp`, or in the [temporary directory](#temporary-directory) set for the app, 100 MB and about 15 MB more for each open document. Without FUSE it takes 850 MB more there
+- Nextcloud 30 or higher with the [Nextcloud Office app](https://apps.nextcloud.com/apps/richdocuments)
 - A glibc based distribution/container ([AppImage does not support musl libc](https://github.com/AppImage/AppImageKit/issues/1015))
 - Fontconfig (libfontconfig.so.1 - required by Collabora_Online.AppImage)
+
+### Memory and disk
+
+Measured with CODE 26.04.6 and copies of one short text document, each opened by one user:
+
+| Open documents | Memory | Temporary directory |
+|---|---|---|
+| 1 | 530 MB | 25 MB |
+| 5 | 770 MB | 85 MB |
+| 10 | 1070 MB | 165 MB |
+
+The memory goes with the number of open documents and their size, more than with the number of users, as users who edit the same document share one process. Large documents and those with many pictures need much more than these. Besides, the temporary directory holds the log of the CODE Server.
+
+Without FUSE the AppImage unpacks itself in the temporary directory, which takes 850 MB while the CODE Server runs.
+
+The CODE Server removes its files there when it stops. When it is killed, as by a restart of the PHP-FPM service, or the machine stops without shutting it down, its `coolwsd.*` and `appimage_extracted_*` directories stay. They can be removed while it is not running.
+
+### SELinux
+
+With SELinux enforcing, as on Red Hat Enterprise Linux and AlmaLinux, the web server may not run the CODE Server. These commands allow it. Replace the path with that of the app:
+
+```
+semanage fcontext -a -t bin_t '/var/www/html/nextcloud/apps/richdocumentscode/collabora/.*\.AppImage'
+chmod +x /var/www/html/nextcloud/apps/richdocumentscode/collabora/*.AppImage
+restorecon -v /var/www/html/nextcloud/apps/richdocumentscode/collabora/*.AppImage
+semanage port -a -t http_port_t -p tcp 9983
+setsebool -P httpd_tmp_exec on
+setsebool -P httpd_execmem on
+setsebool -P httpd_can_network_relay on
+```
+
+- Repeat `chmod` and `restorecon` after each update of the app, which brings a new AppImage.
+- `httpd_tmp_exec` and `httpd_execmem` apply to the web server and all PHP applications it runs, which makes an attack on any of them easier. A standalone Collabora Online server does not need them.
+- `httpd_can_network_relay` is not needed when `httpd_can_network_connect` is on.
+- SELinux still does not let the web server use FUSE, so the AppImage unpacks itself on each start.
+
+Tested on AlmaLinux 9 with Apache and PHP-FPM.
 
 ### Optional
 
