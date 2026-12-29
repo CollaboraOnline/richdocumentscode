@@ -87,6 +87,10 @@ sudo -u wwwrun php ./occ config:app:set richdocumentscode port --value=9984
 
 The CODE Server moves to the new port once a Nextcloud page has been opened. That closes the documents that are open. Another value is ignored, with a warning in `nextcloud.log`.
 
+### Reverse proxy
+
+A reverse proxy in front of Nextcloud has to send the address of the client on in the `X-Forwarded-For` header, as Nextcloud needs it too. The CODE Server converts documents, as for the previews of Nextcloud, only for Nextcloud itself and for clients with a private network address (10.0.0.0/8, 172.16.0.0/12 or 192.168.0.0/16). Without the header every client has the address of the reverse proxy. The same goes for a container network that replaces the addresses of the clients.
+
 ### Temporary directory
 
 The CODE Server keeps its files, including its log, in the directory `richdocumentscode-<uid>` of the temporary directory, where `<uid>` is the number of the web server user. Only that user can enter it. The AppImage unpacks itself there too when FUSE is not present. The temporary directory is `/tmp` by default. Where `/tmp` does not allow running programs, as when it is mounted `noexec` on many shared hosts, or is too small, set another directory. It must exist, inside PHP's `open_basedir` when that is set, the web server user must be able to write to it, and programs must be allowed to run from it. A directory only the web server user can write to is best:
@@ -119,7 +123,7 @@ These settings can be changed:
 - `user_interface.mode`
 - `per_document.idle_timeout_secs`, `per_document.idlesave_duration_secs`, `per_document.autosave_duration_secs`, `per_document.limit_load_secs`, `per_document.limit_convert_secs`, `per_document.limit_virt_mem_mb` and `per_document.limit_file_size_mb`
 
-Any other name, or a value that does not fit, is ignored with a warning in `nextcloud.log`. A value cannot have a space or a `$` in it. The [SDK documentation](https://sdk.collaboraonline.com/docs/installation/Configuration.html) describes the settings. LanguageTool and DeepL get the text of the documents they check or translate, and their addresses have to start with `https://`. The CODE Server gets the settings on its command line, so other users with a login on the same machine can see an API key there.
+Any other name, or a value that does not fit, is ignored with a warning in `nextcloud.log`. A value cannot have a space or a `$` in it. The [SDK documentation](https://sdk.collaboraonline.com/docs/installation/Configuration.html) describes the settings. LanguageTool and DeepL get the text of the documents they check or translate, and their addresses have to start with `https://`. With `languagetool.allow_user_settings` or `deepl.allow_user_settings` each user can choose the server and the account in their own settings. A document is checked for everyone who has it open with the settings of one of them, so the text can go to a server that one user chose. They are off by default. The CODE Server gets the settings on its command line, so other users with a login on the same machine can see an API key there.
 
 The CODE Server restarts with the new settings once a Nextcloud page has been opened and Nextcloud Office has checked the server again. That closes the documents that are open.
 
