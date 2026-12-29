@@ -183,7 +183,45 @@ class HostConfig
             'overwriteCondAddr' => $this->config->getSystemValueString('overwritecondaddr'),
             'proxyPath' => $this->proxyPath($appId),
             'tmpDirectory' => $this->tmpDirectory($appId),
+            'options' => $this->options($appId),
         ];
+    }
+
+    // The app's coolwsd_options setting: a JSON object of coolwsd settings, by their path in
+    // coolwsd.xml. What HostFile does not accept is left out with a warning, which names the setting
+    // only, as its value can be an API key.
+    private function options(string $appId): array
+    {
+        try
+        {
+            $text = trim($this->appConfig->getValueString($appId, 'coolwsd_options'));
+        }
+        catch (\Throwable $e)
+        {
+            // The setting was stored with another type than string
+            $text = "?";
+        }
+        if ($text === "")
+            return [];
+        $given = json_decode($text);
+        if (!is_object($given))
+        {
+            $this->warnings[] = "The coolwsd_options setting is not a string that holds a JSON object, so the built-in office server ignores it";
+            return [];
+        }
+        $options = [];
+        foreach (get_object_vars($given) as $name => $value)
+        {
+            if (is_bool($value))
+                $value = $value ? 'true' : 'false';
+            else if (is_int($value))
+                $value = (string)$value;
+            if (HostFile::isValidOption($name, $value))
+                $options[$name] = $value;
+            else
+                $this->warnings[] = "The built-in office server ignores \"$name\" in the coolwsd_options setting, because it is not a setting that can be changed there or its value does not fit";
+        }
+        return $options;
     }
 
     // The app's temp_directory setting: the directory the AppImage unpacks itself in, when it has

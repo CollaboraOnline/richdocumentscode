@@ -130,8 +130,11 @@ function startCoolwsd()
         startFailed('launch_failed', "The built-in office server failed to start less than $retryDelay seconds ago. The web server's error log has the reason.", 503);
     $settings = json_decode($settingsText, true);
 
-    // Options for coolwsd, one argument each
+    // Options for coolwsd, one argument each. Those the admin chose come first, as coolwsd takes the
+    // last value it is given for a setting.
     $options = [];
+    foreach ($settings['options'] ?? [] as $name => $value)
+        $options[] = "--o:$name=$value";
 
     if ($settings['fontConfigUrl'] !== "")
         $options[] = "--o:remote_font_config.url=" . $settings['fontConfigUrl'];

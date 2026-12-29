@@ -8,7 +8,8 @@
  * fails is reported at once and not tried again right away, and that the first request after an
  * app update, which unpacks the AppImage without its execute permission while the old coolwsd
  * still runs, gets an answer from the new coolwsd. The AppImage keeps the environment, with TMPDIR
- * set to the temp_directory setting when there is one.
+ * set to the temp_directory setting when there is one, and gets the coolwsd_options before the
+ * options of proxy.php itself.
  */
 
 if (($argv[1] ?? '') === '--request') {
@@ -63,7 +64,7 @@ register_shutdown_function(function () use ($tmpDir, &$started) {
 copy(dirname(__DIR__) . '/proxy.php', "$appDir/proxy.php");
 exec('cp -r ' . escapeshellarg(dirname(__DIR__) . '/lib') . ' ' . escapeshellarg($appDir));
 touch("$tmpDir/enabled");
-function write_settings(string $tmpDirectory): void
+function write_settings(string $tmpDirectory, array $options = []): void
 {
     global $tmpDir, $settingsDir;
     file_put_contents("$settingsDir/coolwsd-hosts.json", json_encode([
@@ -73,6 +74,7 @@ function write_settings(string $tmpDirectory): void
         'fontConfigUrl' => '',
         'enabledPath' => "$tmpDir/enabled",
         'tmpDirectory' => $tmpDirectory,
+        'options' => $options,
     ], JSON_UNESCAPED_SLASHES));
 }
 write_settings('');
@@ -191,8 +193,8 @@ for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', 9983); $i++) {
 }
 @unlink("$settingsDir/coolwsd-hosts-started.json");
 mkdir("$tmpDir/office");
-write_settings("$tmpDir/office");
-write_appimage("echo \"\$TMPDIR \$TEST_MARKER\" > $tmpDir/environment\nexec \"\$(dirname \"\$0\")/coolwsd\" \"\$@\"", 0644);
+write_settings("$tmpDir/office", ['languagetool.api_key' => "k=\$(id)'", 'logging.level' => 'error']);
+write_appimage("printf '%s\\n' \"\$@\" > $tmpDir/arguments\necho \"\$TMPDIR \$TEST_MARKER\" > $tmpDir/environment\nexec \"\$(dirname \"\$0\")/coolwsd\" \"\$@\"", 0644);
 [$output, $stderr, $seconds] = request('req=/hosting/discovery', [$old]);
 $answer = json_decode($output, true);
 if (isset($answer['pid'])) {
@@ -202,6 +204,9 @@ $checks['after update: the old coolwsd was stopped'] = !proc_get_status($old)['r
 $checks['after update: answered by the new coolwsd'] = isset($answer['pid']) && $answer['pid'] !== $oldPid;
 $checks['after update: the AppImage was made executable'] = is_executable($appImage);
 $checks['after update: the AppImage got the temp_directory setting as TMPDIR'] = trim((string)@file_get_contents("$tmpDir/environment")) === "$tmpDir/office kept";
+$arguments = (array)@file("$tmpDir/arguments", FILE_IGNORE_NEW_LINES);
+$checks['after update: the AppImage got the options as they are, before those of proxy.php'] = array_slice($arguments, 0, 2) === ["--o:languagetool.api_key=k=\$(id)'", '--o:logging.level=error']
+    && in_array('--o:net.listen=loopback', $arguments, true);
 proc_close($old);
 
 $failures = 0;
