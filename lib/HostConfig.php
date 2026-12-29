@@ -137,6 +137,12 @@ class HostConfig
         // With a callback URL every WOPISrc carries its host. Picture URLs still carry the host the
         // user reached Nextcloud by.
         $callbackHost = $this->urlHost($this->appConfig->getValueString('richdocuments', 'wopi_callback_url'));
+        // A callback URL is the address of one host
+        if (str_contains($callbackHost, '*'))
+        {
+            $this->warnings[] = "The host \"$callbackHost\" of the wopi_callback_url setting is not a single host, so the built-in office server does not use it";
+            $callbackHost = "";
+        }
         if ($callbackHost !== "")
         {
             $wopiHosts = [$callbackHost];
