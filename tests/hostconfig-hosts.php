@@ -3,7 +3,8 @@
  * Licensed under the Apache License, Version 2.0.
  * Run with: php tests/hostconfig-hosts.php
  * Requires PHP 8.1. Checks which hosts HostConfig gives coolwsd as WOPI hosts and as data sources,
- * for the trusted domains and the callback URL of Nextcloud Office. Nextcloud is replaced by stubs.
+ * for the trusted domains and the callback URL of Nextcloud Office, and which condition for the
+ * overwrite settings. Nextcloud is replaced by stubs.
  */
 
 namespace OCP {
@@ -26,19 +27,19 @@ namespace {
     require dirname(__DIR__) . '/lib/HostFile.php';
     require dirname(__DIR__) . '/lib/HostConfig.php';
 
-    // The WOPI hosts, the data source hosts and the number of warnings for the trusted domains and
-    // the wopi_callback_url setting
-    function hosts_of(array $trustedDomains, string $callbackUrl): array
+    // The settings and the warnings for the trusted domains, the wopi_callback_url setting and the
+    // overwritecondaddr setting
+    function settings_of(array $trustedDomains, string $callbackUrl, string $condition = ''): array
     {
-        $config = new class($trustedDomains) implements \OCP\IConfig {
-            public function __construct(private array $trustedDomains) {}
+        $config = new class($trustedDomains, $condition) implements \OCP\IConfig {
+            public function __construct(private array $trustedDomains, private string $condition) {}
             public function getSystemValue(string $key, $default = '')
             {
                 return $key === 'trusted_domains' ? $this->trustedDomains : $default;
             }
             public function getSystemValueString(string $key, string $default = ''): string
             {
-                return ['datadirectory' => '/data', 'instanceid' => 'test'][$key] ?? $default;
+                return ['datadirectory' => '/data', 'instanceid' => 'test', 'overwritecondaddr' => $this->condition][$key] ?? $default;
             }
         };
         $appConfig = new class($callbackUrl) implements \OCP\IAppConfig {
@@ -51,7 +52,13 @@ namespace {
         $hostConfig = new \OCA\RichDocumentsCODE\HostConfig($config, $appConfig,
             new class implements \Psr\Log\LoggerInterface {}, new class implements \OCP\IURLGenerator {});
         $settings = $hostConfig->settings();
-        $warnings = (new \ReflectionProperty($hostConfig, 'warnings'))->getValue($hostConfig);
+        return [$settings, (new \ReflectionProperty($hostConfig, 'warnings'))->getValue($hostConfig)];
+    }
+
+    // The WOPI hosts, the data source hosts, the number of warnings and whether the settings are valid
+    function hosts_of(array $trustedDomains, string $callbackUrl): array
+    {
+        [$settings, $warnings] = settings_of($trustedDomains, $callbackUrl);
         return [$settings['wopiHosts'], $settings['lokAllowHosts'], count($warnings),
             \OCA\RichDocumentsCODE\HostFile::isValid($settings)];
     }
@@ -78,6 +85,23 @@ namespace {
         if (!$passed) {
             echo json_encode($result, JSON_UNESCAPED_SLASHES), "\n";
         }
+    }
+
+    // name, overwritecondaddr, expected condition in the settings and warnings
+    $conditionCases = [
+        ['no overwrite condition', '', '', 0],
+        ['overwrite condition', '^10\.0\.0\.[0-9]+$', '^10\.0\.0\.[0-9]+$', 0],
+        ['overwrite condition that is not ASCII', "^10\\.\xc3\xa9", '(?!)', 1],
+    ];
+    foreach ($conditionCases as [$name, $condition, $expected, $warningCount]) {
+        [$settings, $warnings] = settings_of(['cloud.example.com'], '', $condition);
+        $passed = $settings['overwriteCondAddr'] === $expected && count($warnings) === $warningCount
+            && \OCA\RichDocumentsCODE\HostFile::isValid($settings)
+            && @preg_match('/' . $settings['overwriteCondAddr'] . '/', '10.0.0.7') === ($warningCount ? 0 : 1);
+        if (!$passed) {
+            $failures++;
+        }
+        printf("%s: %s\n", $passed ? 'PASS' : 'FAIL', $name);
     }
     exit($failures === 0 ? 0 : 1);
 }

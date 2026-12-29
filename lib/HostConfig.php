@@ -57,7 +57,7 @@ class HostConfig
         if (substr_count($entry, ':') > 1)
             return filter_var($entry, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false ? $entry : "";
         $host = explode(':', $entry)[0];
-        return preg_match('/^[-a-z0-9._*]+$/', $host) && !str_contains($host, '..') ? $host : "";
+        return preg_match('/^[-a-z0-9._*]+\z/', $host) && !str_contains($host, '..') ? $host : "";
     }
 
     // A regular expression matching the host as Nextcloud matches a trusted domain: a * stands for
@@ -169,6 +169,8 @@ class HostConfig
             $port = parse_url($wopiUrl, PHP_URL_PORT);
             if ($route !== "")
                 $fontConfigUrl = "https://" . parse_url($wopiUrl, PHP_URL_HOST) . ($port ? ":$port" : "") . $route;
+            if (!HostFile::isFontConfigUrl($fontConfigUrl))
+                $fontConfigUrl = "";
         }
 
         // The group host is a plain name, so a host made only of wildcards leaves a name that never
@@ -187,7 +189,7 @@ class HostConfig
             'enabledPath' => $this->enabledPath(),
             'overwriteProtocol' => $this->overwriteProtocol(),
             'overwriteHost' => $this->overwriteHost(),
-            'overwriteCondAddr' => $this->config->getSystemValueString('overwritecondaddr'),
+            'overwriteCondAddr' => $this->overwriteCondAddr(),
             'proxyPath' => $this->proxyPath($appId),
             'tmpDirectory' => $this->tmpDirectory($appId),
             'options' => $this->options($appId),
@@ -272,6 +274,17 @@ class HostConfig
             return "";
         }
         return $host;
+    }
+
+    // Nextcloud's overwritecondaddr setting, a regular expression for the client addresses that the
+    // overwrite settings apply to. One that is not printable ASCII matches no address here.
+    private function overwriteCondAddr(): string
+    {
+        $condition = $this->config->getSystemValueString('overwritecondaddr');
+        if (preg_match('/^[ -~]*\z/', $condition))
+            return $condition;
+        $this->warnings[] = "The overwritecondaddr setting is not printable ASCII, so the built-in office server applies the overwrite settings to no client";
+        return '(?!)';
     }
 
     // The URL path of proxy.php when the overwritewebroot setting replaces Nextcloud's web root, as

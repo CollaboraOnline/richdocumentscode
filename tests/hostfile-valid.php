@@ -2,8 +2,7 @@
 /*
  * Licensed under the Apache License, Version 2.0.
  * Run with: php tests/hostfile-valid.php
- * Requires PHP 8. Checks which tmpDirectory and options values HostFile::isValid accepts in the
- * host settings.
+ * Requires PHP 8. Checks which values HostFile::isValid accepts in the host settings.
  */
 
 require dirname(__DIR__) . '/lib/HostFile.php';
@@ -58,6 +57,29 @@ foreach ($cases as [$name, $directory, $expected]) {
 foreach ($optionCases as [$name, $options, $expected]) {
     $settingsCases[] = ["options: $name", ['options' => $options], $expected];
 }
+// name, the settings that differ, whether the settings are valid
+$host = 'cloud\\.example\\.com';
+array_push($settingsCases,
+    ['hosts: two patterns', ['wopiHosts' => [$host, '[-.a-zA-Z0-9]*\\.example\\.org'], 'lokAllowHosts' => [$host]], true],
+    ['hosts: no WOPI host', ['wopiHosts' => []], false],
+    ['hosts: WOPI hosts with a name as the key', ['wopiHosts' => ['first' => $host]], false],
+    ['hosts: WOPI hosts numbered from 1', ['wopiHosts' => [1 => $host]], false],
+    ['hosts: data hosts with a name as the key', ['lokAllowHosts' => ['first' => $host]], false],
+    ['hosts: pattern with a final newline', ['wopiHosts' => ["$host\n"]], false],
+    ['hosts: pattern with a space', ['wopiHosts' => ["$host x"]], false],
+    ['hosts: group host with a final newline', ['wopiGroupHost' => "cloud.example.com\n"], false],
+    ['font list: https URL', ['fontConfigUrl' => 'https://cloud.example.com:8443/index.php/apps/richdocuments/settings/fonts.json'], true],
+    ['font list: http URL', ['fontConfigUrl' => 'http://cloud.example.com/fonts.json'], false],
+    ['font list: URL with a space', ['fontConfigUrl' => 'https://cloud.example.com/fonts .json'], false],
+    ['font list: URL with a dollar sign', ['fontConfigUrl' => 'https://cloud.example.com/${v}/fonts.json'], false],
+    ['font list: URL with a final newline', ['fontConfigUrl' => "https://cloud.example.com/fonts.json\n"], false],
+    ['font list: not text', ['fontConfigUrl' => ['https://cloud.example.com/fonts.json']], false],
+    ['overwrite condition: regular expression', ['overwriteCondAddr' => '^(10\\.0\\.0\\.[0-9]+|192\\.168\\.1\\.1)$'], true],
+    ['overwrite condition: with a space', ['overwriteCondAddr' => '^10\\. |^172\\.'], true],
+    ['overwrite condition: with a control character', ['overwriteCondAddr' => "^10\\.\x00"], false],
+    ['overwrite condition: not ASCII', ['overwriteCondAddr' => "^10\\.\xc3\xa9"], false],
+    ['overwrite condition: not text', ['overwriteCondAddr' => ['^10\\.']], false],
+);
 $failures = 0;
 foreach ($settingsCases as [$name, $values, $expected]) {
     $settings = $values + $base;

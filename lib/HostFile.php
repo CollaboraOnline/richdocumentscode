@@ -184,16 +184,23 @@ class HostFile
         return is_string($value) && isset(self::OPTIONS[$name]) && preg_match(self::OPTIONS[$name], $value) === 1;
     }
 
+    // Whether the text is the URL of a font list for coolwsd, or "" for none
+    public static function isFontConfigUrl($url): bool
+    {
+        return is_string($url) && ($url === "" || preg_match(self::HTTPS_URL, $url) === 1);
+    }
+
     public static function isValid($settings): bool
     {
-        if (!is_array($settings) || !is_string($settings['fontConfigUrl'] ?? null))
+        if (!is_array($settings) || !self::isFontConfigUrl($settings['fontConfigUrl'] ?? null))
             return false;
         foreach (['wopiHosts', 'lokAllowHosts'] as $key)
         {
-            if (!is_array($settings[$key] ?? null))
+            // A list, whose items are numbered from 0
+            if (!is_array($settings[$key] ?? null) || array_values($settings[$key]) !== $settings[$key])
                 return false;
             foreach ($settings[$key] as $pattern)
-                if (!is_string($pattern) || !preg_match('/^[-a-zA-Z0-9.:_\\\\\[\]*]+$/', $pattern))
+                if (!is_string($pattern) || !preg_match('/^[-a-zA-Z0-9.:_\\\\\[\]*]+\z/', $pattern))
                     return false;
         }
         if (!is_array($settings['options'] ?? []))
@@ -202,14 +209,16 @@ class HostFile
             if (!self::isValidOption($name, $value))
                 return false;
         // The overwrite settings go into a header, so they are printable ASCII without spaces, and
-        // \z rather than $ leaves no room for a final newline
+        // \z rather than $ leaves no room for a final newline. The condition is a regular
+        // expression, which may have spaces.
         foreach (['overwriteProtocol', 'overwriteHost', 'overwriteCondAddr', 'proxyPath'] as $key)
             if (!is_string($settings[$key] ?? ""))
                 return false;
         return $settings['wopiHosts'] !== []
             && is_string($settings['appDirectory'] ?? "")
             && is_string($settings['enabledPath'] ?? null) && str_starts_with($settings['enabledPath'], '/')
-            && preg_match('/^([-a-zA-Z0-9._]+|\[[0-9a-fA-F:.]+\])$/', $settings['wopiGroupHost'] ?? '')
+            && preg_match('/^([-a-zA-Z0-9._]+|\[[0-9a-fA-F:.]+\])\z/', $settings['wopiGroupHost'] ?? '')
+            && preg_match('/^[ -~]*\z/', $settings['overwriteCondAddr'] ?? "")
             && in_array($settings['overwriteProtocol'] ?? "", ["", "http", "https"], true)
             && preg_match('/^[!-~]*\z/', $settings['overwriteHost'] ?? "")
             && preg_match('/^(\/[!-~]*)?\z/', $settings['proxyPath'] ?? "")
