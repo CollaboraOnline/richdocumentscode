@@ -144,7 +144,7 @@ class HostFile
 
     // A directory or file in the temporary directory is used only when this user owns it and it is
     // not a symbolic link, because other users can create names there first
-    private static function isOwnedPlain(string $path, bool $directory): bool
+    public static function isOwnedPlain(string $path, bool $directory): bool
     {
         $stat = @lstat($path);
         if ($stat === false || $stat['uid'] !== posix_geteuid())

@@ -55,13 +55,14 @@ class Coolwsd
         return $comm === false || rtrim($comm) === 'coolwsd';
     }
 
-    // The pid the first pid file with any content names, or 0 when there is none
+    // The pid the first pid file with any content names, or 0 when there is none. A pid file is a
+    // regular file of this user, as coolwsd writes it.
     public static function pidFromFile(): int
     {
         clearstatcache();
         foreach (self::pidPaths() as $path)
         {
-            if (!file_exists($path))
+            if (!HostFile::isOwnedPlain($path, false))
                 continue;
             $pid = (int)file_get_contents($path);
             if ($pid > 0)
