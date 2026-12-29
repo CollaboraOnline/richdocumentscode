@@ -43,8 +43,10 @@ class HostFile
 {
     private const FLAG = '/^(true|false)\z/';
     private const NUMBER = '/^[0-9]{1,9}\z/';
-    private const TEXT = '/^[!-~]*\z/';
-    private const HTTPS_URL = '/^https:\/\/[!-~]+\z/';
+    // Printable ASCII without the dollar sign, as coolwsd reads ${name} in a value as the name of
+    // another setting, and the value is meant as it is written
+    private const TEXT = '/^[!-#%-~]*\z/';
+    private const HTTPS_URL = '/^https:\/\/[!-#%-~]+\z/';
 
     // The coolwsd settings an admin may change in the coolwsd_options setting, each with a regular
     // expression for its values. The hosts, the network and the containment of documents are not

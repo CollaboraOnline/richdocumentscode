@@ -193,7 +193,7 @@ for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', 9983); $i++) {
 }
 @unlink("$settingsDir/coolwsd-hosts-started.json");
 mkdir("$tmpDir/office");
-write_settings("$tmpDir/office", ['languagetool.api_key' => "k=\$(id)'", 'logging.level' => 'error']);
+write_settings("$tmpDir/office", ['languagetool.api_key' => "k=`id`;'", 'logging.level' => 'error']);
 write_appimage("printf '%s\\n' \"\$@\" > $tmpDir/arguments\necho \"\$TMPDIR \$TEST_MARKER\" > $tmpDir/environment\nexec \"\$(dirname \"\$0\")/coolwsd\" \"\$@\"", 0644);
 [$output, $stderr, $seconds] = request('req=/hosting/discovery', [$old]);
 $answer = json_decode($output, true);
@@ -205,7 +205,7 @@ $checks['after update: answered by the new coolwsd'] = isset($answer['pid']) && 
 $checks['after update: the AppImage was made executable'] = is_executable($appImage);
 $checks['after update: the AppImage got the temp_directory setting as TMPDIR'] = trim((string)@file_get_contents("$tmpDir/environment")) === "$tmpDir/office kept";
 $arguments = (array)@file("$tmpDir/arguments", FILE_IGNORE_NEW_LINES);
-$checks['after update: the AppImage got the options as they are, before those of proxy.php'] = array_slice($arguments, 0, 2) === ["--o:languagetool.api_key=k=\$(id)'", '--o:logging.level=error']
+$checks['after update: the AppImage got the options as they are, before those of proxy.php'] = array_slice($arguments, 0, 2) === ["--o:languagetool.api_key=k=`id`;'", '--o:logging.level=error']
     && in_array('--o:net.listen=loopback', $arguments, true);
 proc_close($old);
 

@@ -51,6 +51,7 @@ namespace {
             ['languagetool.enabled' => 'true', 'per_document.idle_timeout_secs' => '600', 'logging.level' => 'error'], 0],
         ['one of two is not allowed', '{"net.listen": "any", "deepl.enabled": false}', ['deepl.enabled' => 'false'], 1],
         ['value that does not fit', '{"deepl.auth_key": "secret key"}', [], 1],
+        ['value with a dollar sign', '{"deepl.auth_key": "secret$key", "deepl.enabled": true}', ['deepl.enabled' => 'true'], 1],
         ['nested object', '{"languagetool": {"enabled": true}}', [], 1],
         ['null and number as a name', '{"logging.level": null, "1": "a"}', [], 2],
         ['not JSON', 'languagetool.enabled=secret', [], 1],

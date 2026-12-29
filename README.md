@@ -119,7 +119,7 @@ These settings can be changed:
 - `user_interface.mode`
 - `per_document.idle_timeout_secs`, `per_document.idlesave_duration_secs`, `per_document.autosave_duration_secs`, `per_document.limit_load_secs`, `per_document.limit_convert_secs`, `per_document.limit_virt_mem_mb` and `per_document.limit_file_size_mb`
 
-Any other name, or a value that does not fit, is ignored with a warning in `nextcloud.log`. The [SDK documentation](https://sdk.collaboraonline.com/docs/installation/Configuration.html) describes the settings. LanguageTool and DeepL get the text of the documents they check or translate, and their addresses have to start with `https://`. The CODE Server gets the settings on its command line, so other users with a login on the same machine can see an API key there.
+Any other name, or a value that does not fit, is ignored with a warning in `nextcloud.log`. A value cannot have a space or a `$` in it. The [SDK documentation](https://sdk.collaboraonline.com/docs/installation/Configuration.html) describes the settings. LanguageTool and DeepL get the text of the documents they check or translate, and their addresses have to start with `https://`. The CODE Server gets the settings on its command line, so other users with a login on the same machine can see an API key there.
 
 The CODE Server restarts with the new settings once a Nextcloud page has been opened and Nextcloud Office has checked the server again. That closes the documents that are open.
 
