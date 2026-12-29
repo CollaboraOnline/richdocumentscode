@@ -231,6 +231,33 @@ $checks['port free again: coolwsd starts there'] = $two['port'] === '9984';
 posix_kill($two['pid'], 15);
 wait_until_gone($two['pid']);
 
+// A program of another user takes the port while the coolwsd of the app is starting, which does
+// not listen yet. The process that stands for that coolwsd ends when its input is closed.
+if (posix_geteuid() === 0) {
+    mkdir("$tmpDir/starting");
+    file_put_contents("$tmpDir/starting/coolwsd", "#!/bin/sh\nread line\n");
+    chmod("$tmpDir/starting/coolwsd", 0755);
+    $starting = proc_open(["$tmpDir/starting/coolwsd", '--port=9984'], [0 => ['pipe', 'r']], $startingPipes);
+    $listener = proc_open([PHP_BINARY, __DIR__ . '/coolwsd-listener.php', '--listen', '127.0.0.1:9984', '1'],
+        [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']], $listenerPipes);
+    $ready = fgets($listenerPipes[1]);
+    stream_set_blocking($listenerPipes[1], false);
+    $request = proc_open([PHP_BINARY, '-d', "upload_tmp_dir=$tmpDir", __FILE__, '--request', "$tmpDir/two"],
+        [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['file', "$tmpDir/errors", 'a']], $requestPipes);
+    sleep(3);
+    $checks['port of another user while coolwsd starts: the request waits'] = $ready === "ready\n" && proc_get_status($request)['running'];
+    fclose($startingPipes[0]);
+    proc_close($starting);
+    $output = stream_get_contents($requestPipes[1]);
+    proc_close($request);
+    $checks['port of another user while coolwsd starts: the error names the port'] = str_contains($output, 'Another program listens on port 9984');
+    $checks['port of another user while coolwsd starts: it gets no request'] = (string)stream_get_contents($listenerPipes[1]) === '';
+    proc_terminate($listener, 9);
+    proc_close($listener);
+} else {
+    echo "SKIP: port of another user while coolwsd starts\n";
+}
+
 // The temporary directory was emptied: first only this app has no port file and settings, and the
 // other one runs on the default port, then there are no settings at all
 exec("rm -rf $base-9984 $base/port-*");

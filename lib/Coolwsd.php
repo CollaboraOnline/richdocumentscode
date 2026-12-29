@@ -77,10 +77,11 @@ class Coolwsd
         return self::isPid(self::pidFromFile());
     }
 
-    // Removes the pid files before a start, so that a stale one is not taken for the new coolwsd
+    // Removes the pid files before a start, so that a stale one is not taken for the new coolwsd,
+    // and with them the note about the listener of the coolwsd before
     public static function removePidFiles(): void
     {
-        foreach (self::pidPaths() as $path)
+        foreach (array_merge(self::pidPaths(), [self::listenerPath()]) as $path)
             if (file_exists($path))
                 @unlink($path);
     }
@@ -143,6 +144,59 @@ class Coolwsd
     public static function isRunning(): bool
     {
         return self::pids() !== [];
+    }
+
+    // Names the coolwsd whose listening socket was found to belong to this user
+    private static function listenerPath(): string
+    {
+        return HostFile::directory() . '/coolwsd.listener';
+    }
+
+    // The users that own the sockets which take a connection to 127.0.0.1 on the port, as the kernel
+    // lists them in /proc/net, or [] where it does not tell. A socket bound to 127.0.0.1 gets the
+    // connection before one bound to every address. cat reads the lists where open_basedir keeps
+    // PHP out of /proc.
+    public static function listenerUids(int $port): array
+    {
+        $text = @file_get_contents('/proc/net/tcp') . @file_get_contents('/proc/net/tcp6');
+        if ($text === '')
+            $text = (string)@shell_exec('cat /proc/net/tcp /proc/net/tcp6 2>/dev/null');
+        $hexPort = sprintf('%04X', $port);
+        // 127.0.0.1 as an IPv4 address and as an IPv6 one, then every IPv4 and every IPv6 address
+        $loopback = ["0100007F:$hexPort", "0000000000000000FFFF00000100007F:$hexPort"];
+        $any = ["00000000:$hexPort", str_repeat('0', 32) . ":$hexPort"];
+        $uids = [[], []];
+        foreach (explode("\n", $text) as $line)
+        {
+            // The second field is the local address and port, the fourth the state, which is 0A for
+            // a listening socket, and the eighth the uid
+            $fields = preg_split('/\s+/', trim($line));
+            if (count($fields) < 8 || $fields[3] !== '0A')
+                continue;
+            if (in_array($fields[1], $loopback, true))
+                $uids[0][] = (int)$fields[7];
+            else if (in_array($fields[1], $any, true))
+                $uids[1][] = (int)$fields[7];
+        }
+        return array_values(array_unique($uids[0] ?: $uids[1]));
+    }
+
+    // Whether what listens on the port is the coolwsd of this app: one runs, and the listening socket
+    // belongs to this user. coolwsd keeps the port for as long as it runs, so the socket is looked
+    // up once for each coolwsd, and a note of its pid tells that it was.
+    public static function ownsListener(): bool
+    {
+        $pids = self::pids();
+        if ($pids === [])
+            return false;
+        $path = self::listenerPath();
+        $known = HostFile::isOwnedPlain($path, false) ? (int)@file_get_contents($path) : 0;
+        if (in_array($known, $pids, true))
+            return true;
+        if (array_diff(self::listenerUids(HostFile::port()), [posix_geteuid()]) !== [])
+            return false;
+        HostFile::writeText($path, (string)$pids[0]);
+        return true;
     }
 
     // Asks the coolwsd processes given to stop, or else every one that runs for this app

@@ -497,8 +497,9 @@ if (startsWith($request, '/hosting/capabilities') && !isCoolwsdRunning()) {
 // a dedicated thread, then we have a server missing in action.
 $local = @fsockopen("127.0.0.1", $port, $errno, $errstr, 3);
 
-// The requests are for the coolwsd of this app. While none runs, the port belongs to another program.
-if ($local && !isCoolwsdRunning())
+// The requests are for the coolwsd of this app. While none runs, or the listening socket is not
+// this user's, the port belongs to another program.
+if ($local && !\OCA\RichDocumentsCODE\Coolwsd::ownsListener())
 {
     fclose($local);
     $local = false;
@@ -591,6 +592,14 @@ if (!$local)
         if (!isCoolwsdRunning() && !startCoolwsd())
             errorExit($notStartedMessage, 503);
         $local = @fsockopen("127.0.0.1", $port, $errno, $errstr, 15);
+        // coolwsd does not listen yet, and another program does
+        if ($local && !\OCA\RichDocumentsCODE\Coolwsd::ownsListener()) {
+            fclose($local);
+            $local = false;
+            $errstr = "another program listens on the port";
+            sleep(1);
+            continue;
+        }
         if ($errno === 111) {
             if($logonce) {
                debug_log("Can't yet connect to socket so sleep");
