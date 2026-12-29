@@ -170,13 +170,17 @@ function startCoolwsd()
     // bash runs this fixed script with the AppImage as $0, the temporary directory as $1, the port as
     // $2 and the options after them, so it never parses the values themselves. The AppImage starts
     // coolwsd on the port in COOLWSD_PORT, as coolwsd accepts only one --port option. The AppImage
-    // unpacks itself, when it has to, and coolwsd keeps its files in TMPDIR, which the script sets
-    // only when the app's temp_directory setting gives one, and the rest of the environment is
-    // inherited as it is. A second attempt with --appimage-extract-and-run follows when the AppImage
-    // fails, as it does without FUSE. The script opens /dev/null itself, as PHP may only open the
-    // files open_basedir allows. It prints the pid of the subshell that runs the AppImage, which
-    // lives as long as the AppImage does.
-    $script = 'if [ -n "$1" ]; then export TMPDIR="$1"; fi; export COOLWSD_PORT="$2"; shift 2; ( "$0" "$@" || "$0" --appimage-extract-and-run "$@" ) </dev/null >/dev/null & echo $!; disown';
+    // unpacks itself, when it has to, and coolwsd keeps its files in TMPDIR. The script sets that
+    // to a directory of this user alone, richdocumentscode-<uid>, which it makes in the directory
+    // of the app's temp_directory setting, or else in the temporary directory it inherits. The rest
+    // of the environment is inherited as it is. The script makes the directory itself, as PHP may
+    // only use the files open_basedir allows, and opens /dev/null itself for the same reason. A
+    // second attempt with --appimage-extract-and-run follows when the AppImage fails, as it does
+    // without FUSE. The script prints the pid of the subshell that runs the AppImage, which lives
+    // as long as the AppImage does.
+    $script = 'd="${1:-${TMPDIR:-/tmp}}/richdocumentscode-$EUID"; mkdir -m 700 "$d" 2>/dev/null; '
+        . 'if [ -L "$d" ] || [ ! -d "$d" ] || [ ! -O "$d" ] || ! chmod 700 "$d"; then echo "richdocumentscode: $d is not a directory of this user, so the built-in office server cannot keep its files there" >&2; exit 1; fi; '
+        . 'export TMPDIR="$d" COOLWSD_PORT="$2"; shift 2; ( "$0" "$@" || "$0" --appimage-extract-and-run "$@" ) </dev/null >/dev/null & echo $!; disown';
     $launchCmd = array_merge(['bash', '-c', $script, $appImage, $settings['tmpDirectory'] ?? "", (string)$port], $options);
 
     // Remove stale lock file (just in case)

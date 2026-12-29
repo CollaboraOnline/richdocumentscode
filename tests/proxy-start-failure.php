@@ -8,8 +8,9 @@
  * fails is reported at once and not tried again right away, and that the first request after an
  * app update, which unpacks the AppImage without its execute permission while the old coolwsd
  * still runs, gets an answer from the new coolwsd. The AppImage keeps the environment, with TMPDIR
- * set to the temp_directory setting when there is one, and gets the coolwsd_options before the
- * options of proxy.php itself.
+ * set to a directory of this user in the temporary directory it inherits, or in that of the
+ * temp_directory setting when there is one, and gets the coolwsd_options before the options of
+ * proxy.php itself.
  */
 
 if (($argv[1] ?? '') === '--request') {
@@ -48,7 +49,10 @@ if (@fsockopen('127.0.0.1', 9983, $errno, $error, 1) || coolwsd_pids() !== []) {
 $tmpDir = sys_get_temp_dir() . '/richdocumentscode-test-' . getmypid();
 $appDir = "$tmpDir/app";
 $settingsDir = $tmpDir . '/richdocumentscode-' . posix_geteuid();
-foreach ([$tmpDir, $appDir, "$appDir/collabora", $settingsDir] as $dir) {
+// The temporary directory the launch inherits, and the directory for the files of coolwsd in it
+$inherited = "$tmpDir/inherited";
+$filesDir = "$inherited/richdocumentscode-" . posix_geteuid();
+foreach ([$tmpDir, $appDir, "$appDir/collabora", $settingsDir, $inherited] as $dir) {
     mkdir($dir, 0700);
 }
 // The coolwsd processes the test started, which it stops at the end
@@ -128,7 +132,7 @@ function request(string $query, array $collect = []): array
         0 => ['pipe', 'r'],
         1 => ['pipe', 'w'],
         2 => ['pipe', 'w'],
-    ], $pipes, null, ['TEST_QUERY' => $query, 'TEST_MARKER' => 'kept', 'TMPDIR' => '/inherited'] + getenv());
+    ], $pipes, null, ['TEST_QUERY' => $query, 'TEST_MARKER' => 'kept', 'TMPDIR' => $GLOBALS['inherited']] + getenv());
     fclose($pipes[0]);
     $streams = [1 => '', 2 => ''];
     $open = [1 => $pipes[1], 2 => $pipes[2]];
@@ -164,8 +168,30 @@ $checks = [];
 $launchLog = "$tmpDir/launches";
 $lockFile = "$settingsDir/coolwsd.lock";
 
+// The directory for the files of coolwsd has to be a directory of this user
+$failedLaunch = "echo launch >> $launchLog\necho \"\$TMPDIR \$TEST_MARKER\" > $tmpDir/environment\necho 'test AppImage cannot run' >&2\nexit 1";
+write_appimage($failedLaunch, 0755);
+mkdir("$tmpDir/elsewhere");
+$unusable = ['symbolic link to a directory' => fn () => symlink("$tmpDir/elsewhere", $filesDir),
+    'regular file' => fn () => touch($filesDir)];
+if (posix_geteuid() === 0) {
+    $unusable['directory of another user'] = fn () => mkdir($filesDir) && chown($filesDir, 1);
+}
+foreach ($unusable as $name => $make) {
+    $make();
+    [$output, $stderr, $seconds] = request('status');
+    $checks["$name as the files directory: answered with launch_failed"] = $output === '{"status":"error","error":"launch_failed"}';
+    $checks["$name as the files directory: the log names it"] = strpos($stderr, "$filesDir is not a directory of this user") !== false;
+    $checks["$name as the files directory: the AppImage did not run"] = !file_exists($launchLog);
+    is_dir($filesDir) && !is_link($filesDir) ? rmdir($filesDir) : unlink($filesDir);
+    @unlink("$settingsDir/coolwsd.failed");
+}
+$checks['nothing was written through the symbolic link'] = scandir("$tmpDir/elsewhere") === ['.', '..'];
+// A directory of this user that others can enter is used, and closed to them
+mkdir($filesDir, 0755);
+
 // A launch that fails ends the request at once
-write_appimage("echo launch >> $launchLog\necho \"\$TMPDIR \$TEST_MARKER\" > $tmpDir/environment\necho 'test AppImage cannot run' >&2\nexit 1", 0755);
+write_appimage($failedLaunch, 0755);
 [$output, $stderr, $seconds] = request('status');
 $launches = count(file($launchLog));
 $checks['failed launch: answered with launch_failed'] = $output === '{"status":"error","error":"launch_failed"}';
@@ -175,7 +201,9 @@ $checks['failed launch: answered within 10 seconds'] = $seconds < 10;
 $checks['failed launch: logged that the AppImage ended'] = strpos($stderr, 'ended before coolwsd started') !== false;
 $checks['failed launch: the AppImage error is in the log'] = strpos($stderr, 'test AppImage cannot run') !== false;
 $checks['failed launch: no start lock left behind'] = !file_exists($lockFile);
-$checks['failed launch: the AppImage kept the environment and its TMPDIR'] = trim((string)@file_get_contents("$tmpDir/environment")) === '/inherited kept';
+$checks['failed launch: the AppImage kept the environment, with its files directory as TMPDIR'] = trim((string)@file_get_contents("$tmpDir/environment")) === "$filesDir kept";
+clearstatcache();
+$checks['failed launch: the files directory is for this user alone'] = (fileperms($filesDir) & 0777) === 0700;
 
 // and is not tried again right away
 [$output, $stderr, $seconds] = request('status');
@@ -203,7 +231,9 @@ if (isset($answer['pid'])) {
 $checks['after update: the old coolwsd was stopped'] = !proc_get_status($old)['running'];
 $checks['after update: answered by the new coolwsd'] = isset($answer['pid']) && $answer['pid'] !== $oldPid;
 $checks['after update: the AppImage was made executable'] = is_executable($appImage);
-$checks['after update: the AppImage got the temp_directory setting as TMPDIR'] = trim((string)@file_get_contents("$tmpDir/environment")) === "$tmpDir/office kept";
+$officeFilesDir = "$tmpDir/office/richdocumentscode-" . posix_geteuid();
+$checks['after update: the AppImage got its files directory in the temp_directory setting as TMPDIR'] = trim((string)@file_get_contents("$tmpDir/environment")) === "$officeFilesDir kept"
+    && (fileperms($officeFilesDir) & 0777) === 0700;
 $arguments = (array)@file("$tmpDir/arguments", FILE_IGNORE_NEW_LINES);
 $checks['after update: the AppImage got the options as they are, before those of proxy.php'] = array_slice($arguments, 0, 2) === ["--o:languagetool.api_key=k=`id`;'", '--o:logging.level=error']
     && in_array('--o:net.listen=loopback', $arguments, true);

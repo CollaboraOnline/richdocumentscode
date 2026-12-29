@@ -47,7 +47,7 @@ The memory goes with the number of open documents and their size, more than with
 
 Without FUSE the AppImage unpacks itself in the temporary directory, which takes 850 MB while the CODE Server runs.
 
-The CODE Server removes its files there when it stops. When it is killed, as by a restart of the PHP-FPM service, or the machine stops without shutting it down, its `coolwsd.*` and `appimage_extracted_*` directories stay. They can be removed while it is not running.
+The CODE Server removes its files there when it stops. When it is killed, as by a restart of the PHP-FPM service, or the machine stops without shutting it down, its `coolwsd.*` and `appimage_extracted_*` directories stay in the `richdocumentscode-<uid>` directory there. They can be removed while it is not running.
 
 ### SELinux
 
@@ -89,7 +89,7 @@ The CODE Server moves to the new port once a Nextcloud page has been opened. Tha
 
 ### Temporary directory
 
-The AppImage unpacks itself there when FUSE is not present, and the CODE Server keeps its files, including its log, in a new directory there: `/tmp` by default. Where `/tmp` does not allow running programs, as when it is mounted `noexec` on many shared hosts, or is too small, set another directory. It must exist, inside PHP's `open_basedir` when that is set, the web server user must be able to write to it, and programs must be allowed to run from it. A directory only the web server user can write to is best:
+The CODE Server keeps its files, including its log, in the directory `richdocumentscode-<uid>` of the temporary directory, where `<uid>` is the number of the web server user. Only that user can enter it. The AppImage unpacks itself there too when FUSE is not present. The temporary directory is `/tmp` by default. Where `/tmp` does not allow running programs, as when it is mounted `noexec` on many shared hosts, or is too small, set another directory. It must exist, inside PHP's `open_basedir` when that is set, the web server user must be able to write to it, and programs must be allowed to run from it. A directory only the web server user can write to is best:
 
 ```
 sudo -u wwwrun php ./occ config:app:set richdocumentscode temp_directory --value=/path/to/directory
@@ -101,7 +101,7 @@ Without a shell, an admin can set it through Nextcloud's provisioning API instea
 curl -u admin -X POST -H 'OCS-APIRequest: true' -d value=/path/to/directory https://cloud.example.com/ocs/v2.php/apps/provisioning_api/api/v1/config/apps/richdocumentscode/temp_directory
 ```
 
-Use `richdocumentscode_arm64` for the ARM64 app. The CODE Server restarts in the new directory once a Nextcloud page has been opened and Nextcloud Office has checked the server again. A path that is not a directory the web server user can write to is ignored, with a warning in `nextcloud.log`. Delete the setting with `occ config:app:delete richdocumentscode temp_directory` to go back to `/tmp`. Unlike `/tmp`, nothing empties this directory on a reboot: a CODE Server that is killed or that stops with the machine leaves its `coolwsd.*` and `appimage_extracted_*` directories there, which can be removed while it is not running.
+Use `richdocumentscode_arm64` for the ARM64 app. The CODE Server restarts in the new directory once a Nextcloud page has been opened and Nextcloud Office has checked the server again. A path that is not a directory the web server user can write to is ignored, with a warning in `nextcloud.log`. Delete the setting with `occ config:app:delete richdocumentscode temp_directory` to go back to `/tmp`. Unlike `/tmp`, nothing empties this directory on a reboot: a CODE Server that is killed or that stops with the machine leaves its `coolwsd.*` and `appimage_extracted_*` directories in `richdocumentscode-<uid>` there, which can be removed while it is not running.
 
 ### More settings of the CODE Server
 
@@ -155,7 +155,7 @@ Of course, alternatively you could increase memory usage and PHP time-outs by de
 - Check the logs:
   - `nextcloud.log`
   - container logs (if applicable)
-  - `/tmp/coolwsd.*/coolwsd.log` (on your host or in the container's `/tmp` if applicable), or `coolwsd.*/coolwsd.log` in the [temporary directory](#temporary-directory) set for the app
+  - `/tmp/richdocumentscode-*/coolwsd.*/coolwsd.log` (on your host or in the container's `/tmp` if applicable), or `richdocumentscode-*/coolwsd.*/coolwsd.log` in the [temporary directory](#temporary-directory) set for the app
 
 ## Testing with a local Collabora Online build
 
