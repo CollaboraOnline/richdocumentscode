@@ -106,12 +106,12 @@ while (true) {
 EOF);
 chmod($coolwsd, 0755);
 
-// The AppImage passes the check for its libraries, then does what the case needs
+// The AppImage does what the case needs
 $appImage = "$appDir/collabora/Collabora_Online.AppImage";
 function write_appimage(string $behaviour, int $mode): void
 {
     global $appImage;
-    file_put_contents($appImage, "#!/bin/sh\n[ -n \"\$LD_TRACE_LOADED_OBJECTS\" ] && exit 0\n$behaviour\n");
+    file_put_contents($appImage, "#!/bin/sh\n$behaviour\n");
     chmod($appImage, $mode);
     clearstatcache();
 }
@@ -167,6 +167,8 @@ write_appimage("echo launch >> $launchLog\necho \"\$TMPDIR \$TEST_MARKER\" > $tm
 [$output, $stderr, $seconds] = request('status');
 $launches = count(file($launchLog));
 $checks['failed launch: answered with launch_failed'] = $output === '{"status":"error","error":"launch_failed"}';
+// Once as it is and once with --appimage-extract-and-run
+$checks['failed launch: the AppImage ran only to start coolwsd'] = $launches === 2;
 $checks['failed launch: answered within 10 seconds'] = $seconds < 10;
 $checks['failed launch: logged that the AppImage ended'] = strpos($stderr, 'ended before coolwsd started') !== false;
 $checks['failed launch: the AppImage error is in the log'] = strpos($stderr, 'test AppImage cannot run') !== false;

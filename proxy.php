@@ -334,8 +334,7 @@ function checkCoolwsdSetup()
     if (in_array('exec', $disabledFunctions) || in_array('proc_open', $disabledFunctions) || @exec('echo EXEC') !== "EXEC")
         return 'exec_disabled';
 
-    exec("LD_TRACE_LOADED_OBJECTS=1 $appImage", $output, $return);
-    if ($return)
+    if (!hasGlibc())
         return 'no_glibc';
 
     if (!hasFontconfig())
@@ -345,6 +344,15 @@ function checkCoolwsdSetup()
         return 'settings_directory_not_owned';
 
     return '';
+}
+
+// Whether glibc's program loader is where the programs in the AppImage name it, which differs
+// between the two platforms. The shell looks for it, as PHP sees only the files that open_basedir
+// allows.
+function hasGlibc()
+{
+    exec('test -e /lib64/ld-linux-x86-64.so.2 || test -e /lib/ld-linux-aarch64.so.1', $output, $return);
+    return $return === 0;
 }
 
 // Whether libfontconfig.so.1, which the AppImage loads from the system, is installed. ldconfig
