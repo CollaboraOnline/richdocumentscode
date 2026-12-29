@@ -53,10 +53,13 @@ $overwrite = [
 $overwritten = 'https://cloud.example.com:8443/nc/apps/richdocumentscode/proxy.php?req=';
 $plain = 'http://localhost/proxy.php?req=';
 
+// The settings coolwsd was started with, which count when Nextcloud has dropped the current ones
+file_put_contents("$settingsDir/coolwsd-hosts-started.json", json_encode($settings, JSON_UNESCAPED_SLASHES));
+
 // name, settings file (null for none), HTTPS, client address, expected ProxyPrefix, and the
 // headers the client sent, which may be left out
 $cases = [
-    ['no settings file', null, false, '127.0.0.1', $plain],
+    ['settings dropped by Nextcloud', null, false, '127.0.0.1', $plain],
     ['settings of an earlier release', $settings, false, '127.0.0.1', $plain],
     ['https request', $settings + ['overwriteProtocol' => ''], true, '127.0.0.1', 'https://localhost/proxy.php?req='],
     ['overwrite settings', $settings + $overwrite, false, '127.0.0.1', $overwritten],

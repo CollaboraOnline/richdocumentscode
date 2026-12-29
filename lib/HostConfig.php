@@ -177,6 +177,7 @@ class HostConfig
             'wopiGroupHost' => $groupHost,
             'lokAllowHosts' => array_map([self::class, 'pattern'], array_values(array_unique($nextcloudHosts))),
             'fontConfigUrl' => $fontConfigUrl,
+            'appDirectory' => dirname(__DIR__),
             'enabledPath' => $this->enabledPath(),
             'overwriteProtocol' => $this->overwriteProtocol(),
             'overwriteHost' => $this->overwriteHost(),
@@ -273,9 +274,64 @@ class HostConfig
         return "$dataDir/appdata_$instanceId/$appId/enabled";
     }
 
+    // The app's port setting, or the default with a warning when it is not a port
+    private function port(string $appId): int
+    {
+        try
+        {
+            $port = trim($this->appConfig->getValueString($appId, 'port'));
+        }
+        catch (\Throwable $e)
+        {
+            // The setting was stored with another type than string, of which a number is fine
+            try
+            {
+                $port = (string)$this->appConfig->getValueInt($appId, 'port');
+            }
+            catch (\Throwable $e)
+            {
+                $port = "?";
+            }
+        }
+        if ($port === "")
+            return HostFile::DEFAULT_PORT;
+        if (HostFile::isValidPort($port))
+            return (int)$port;
+        $this->warnings[] = "The port setting \"$port\" is not a port from 1024 to 65535, so the built-in office server uses " . HostFile::DEFAULT_PORT;
+        return HostFile::DEFAULT_PORT;
+    }
+
+    // Moves the app to the port of the port setting. A coolwsd on the port it had until now is
+    // stopped when it was started for this Nextcloud server; it may also be the one of another
+    // server that uses that port. While a coolwsd is starting there, which can take minutes, the app
+    // stays on that port, and a later page moves it.
+    private function updatePort(): void
+    {
+        $port = $this->port(basename(dirname(__DIR__)));
+        if ($port === HostFile::port() || Coolwsd::isStarting())
+            return;
+        $enabledPath = $this->enabledPath();
+        $oldPids = [];
+        try
+        {
+            if (HostFile::isWrittenFor(HostFile::startedPath(), $enabledPath))
+                $oldPids = Coolwsd::pids();
+            if (HostFile::isWrittenFor(HostFile::path(), $enabledPath))
+                HostFile::remove();
+            HostFile::setPort($port);
+            if ($port === HostFile::port())
+                Coolwsd::stop($oldPids);
+        }
+        catch (\Throwable $e)
+        {
+            $this->logger->warning("Cannot stop the built-in office server on its earlier port: " . $e->getMessage());
+        }
+    }
+
     public function update(): void
     {
         $this->warnings = [];
+        $this->updatePort();
         $settings = $this->settings();
         if ($settings === null)
             HostFile::remove();
@@ -314,7 +370,17 @@ class HostConfig
         @unlink($this->enabledPath());
         try
         {
-            Coolwsd::stop();
+            // occ may have another temporary directory than the web server and not find the port
+            // there, so the port of the setting counts as well
+            $port = $this->port(basename(dirname(__DIR__)));
+            if ($port === HostFile::port())
+                Coolwsd::stop();
+            else
+            {
+                Coolwsd::stop(Coolwsd::findPids($port));
+                if (HostFile::isWrittenFor(HostFile::startedPath(), $this->enabledPath()))
+                    Coolwsd::stop();
+            }
         }
         catch (\Throwable $e)
         {

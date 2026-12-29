@@ -50,9 +50,10 @@ require_once __DIR__ . '/lib/HostFile.php';
 require_once __DIR__ . '/lib/Coolwsd.php';
 
 // The lock file is in the settings directory, which only this user can write to
-$lockfile = \OCA\RichDocumentsCODE\HostFile::directory() . '/coolwsd.lock';
-// The longest a start of coolwsd may take, in seconds, as on a small host unpacking the AppImage
-$startTimeout = 60 * 5;
+$lockfile = \OCA\RichDocumentsCODE\Coolwsd::lockPath();
+// The port coolwsd listens on, the same for the whole request
+$port = \OCA\RichDocumentsCODE\HostFile::port();
+$startTimeout = \OCA\RichDocumentsCODE\Coolwsd::START_TIMEOUT;
 // A start that failed leaves this stamp, and the next one is tried only after $retryDelay seconds,
 // as each try may unpack the whole AppImage again
 $failedStamp = \OCA\RichDocumentsCODE\HostFile::directory() . '/coolwsd.failed';
@@ -67,7 +68,9 @@ function isCoolwsdRunning()
 // Whether something accepts connections on coolwsd's port
 function isCoolwsdListening()
 {
-    $socket = @fsockopen("127.0.0.1", 9983, $errno, $errstr, 1);
+    global $port;
+
+    $socket = @fsockopen("127.0.0.1", $port, $errno, $errstr, 1);
     if (!$socket)
         return false;
     fclose($socket);
@@ -119,6 +122,7 @@ function startCoolwsd()
     global $startTimeout;
     global $failedStamp;
     global $retryDelay;
+    global $port;
 
     $settingsText = \OCA\RichDocumentsCODE\HostFile::readCurrent();
     if ($settingsText === "")
@@ -160,16 +164,17 @@ function startCoolwsd()
 
     $options[] = "--pidfile=" . \OCA\RichDocumentsCODE\Coolwsd::pidPath();
 
-    // bash runs this fixed script with the AppImage as $0, the temporary directory as $1 and the
-    // options after it, so it never parses the values themselves. The AppImage unpacks itself, when
-    // it has to, and coolwsd keeps its files in TMPDIR, which the script sets only when the app's
-    // temp_directory setting gives one, and the environment is inherited as it is otherwise. A
-    // second attempt with --appimage-extract-and-run follows when the AppImage fails, as it does
-    // without FUSE. The script opens /dev/null itself, as PHP may only open the files open_basedir
-    // allows. It prints the pid of the subshell that runs the AppImage, which lives as long as the
-    // AppImage does.
-    $script = 'if [ -n "$1" ]; then export TMPDIR="$1"; fi; shift; ( "$0" "$@" || "$0" --appimage-extract-and-run "$@" ) </dev/null >/dev/null & echo $!; disown';
-    $launchCmd = array_merge(['bash', '-c', $script, $appImage, $settings['tmpDirectory'] ?? ""], $options);
+    // bash runs this fixed script with the AppImage as $0, the temporary directory as $1, the port as
+    // $2 and the options after them, so it never parses the values themselves. The AppImage starts
+    // coolwsd on the port in COOLWSD_PORT, as coolwsd accepts only one --port option. The AppImage
+    // unpacks itself, when it has to, and coolwsd keeps its files in TMPDIR, which the script sets
+    // only when the app's temp_directory setting gives one, and the rest of the environment is
+    // inherited as it is. A second attempt with --appimage-extract-and-run follows when the AppImage
+    // fails, as it does without FUSE. The script opens /dev/null itself, as PHP may only open the
+    // files open_basedir allows. It prints the pid of the subshell that runs the AppImage, which
+    // lives as long as the AppImage does.
+    $script = 'if [ -n "$1" ]; then export TMPDIR="$1"; fi; export COOLWSD_PORT="$2"; shift 2; ( "$0" "$@" || "$0" --appimage-extract-and-run "$@" ) </dev/null >/dev/null & echo $!; disown';
+    $launchCmd = array_merge(['bash', '-c', $script, $appImage, $settings['tmpDirectory'] ?? "", (string)$port], $options);
 
     // Remove stale lock file (just in case)
     if (file_exists("$lockfile"))
@@ -240,6 +245,16 @@ function startCoolwsd()
         sleep(1);
     }
 
+    // An AppImage that does not know COOLWSD_PORT starts coolwsd on the default port
+    $pid = \OCA\RichDocumentsCODE\Coolwsd::pidFromFile();
+    if (\OCA\RichDocumentsCODE\Coolwsd::hasOtherPort($pid, $port))
+    {
+        \OCA\RichDocumentsCODE\Coolwsd::stop([$pid]);
+        touch($failedStamp);
+        @unlink("$lockfile");
+        startFailed('launch_failed', "The built-in office server did not start on port $port, because its AppImage is too old for the port setting. Delete the setting or update the app.", 500);
+    }
+
     @unlink("$lockfile");
     @unlink($failedStamp);
 
@@ -286,6 +301,8 @@ function hostSettingsChanged()
 // read: a new coolwsd would only fail to bind the port, and the old one has to be stopped by hand.
 function restartCoolwsd()
 {
+    global $port;
+
     stopCoolwsd();
     // wait 10 seconds max
     for ($i = 0; isCoolwsdRunning() && ($i < 10); $i++)
@@ -296,7 +313,7 @@ function restartCoolwsd()
     {
         if (isCoolwsdListening())
         {
-            error_log("richdocumentscode (proxy.php) a coolwsd of another release or user keeps port 9983, and no pid file or /proc entry names it. Stop it by hand.");
+            error_log("richdocumentscode (proxy.php) a coolwsd of another release or user keeps port $port, and no pid file or /proc entry names it. Stop it by hand.");
             return false;
         }
         startCoolwsd();
@@ -455,7 +472,11 @@ if (startsWith($request, '/hosting/capabilities') && !isCoolwsdRunning()) {
 
 // If we can't get a socket open in 3 seconds when that is backed by
 // a dedicated thread, then we have a server missing in action.
-$local = @fsockopen("127.0.0.1", 9983, $errno, $errstr, 3);
+$local = @fsockopen("127.0.0.1", $port, $errno, $errstr, 3);
+
+// Without settings of its own this app has started no coolwsd, and what listens on the port is
+// another program or the coolwsd of another Nextcloud server
+$hasOwnSettings = \OCA\RichDocumentsCODE\HostFile::hasOwnSettings();
 
 // Return the status and exit if it is a ?status request
 if ($statusOnly) {
@@ -471,8 +492,11 @@ if ($statusOnly) {
                 startCoolwsd();
             print '{"status":"starting"}';
         }
+    } else if (!$hasOwnSettings) {
+        print '{"status":"starting"}';
+        fclose($local);
     } else {
-        $response = file_get_contents("http://127.0.0.1:9983/hosting/capabilities", 0, stream_context_create(["http"=>["timeout"=>1]]));
+        $response = file_get_contents("http://127.0.0.1:$port/hosting/capabilities", 0, stream_context_create(["http"=>["timeout"=>1]]));
         if ($response) {
             // Version check.
             $obj = json_decode($response);
@@ -502,6 +526,9 @@ if ($statusOnly) {
 }
 $notStartedMessage = "The built-in office server starts once its app is enabled and Nextcloud has written its settings. Open any Nextcloud page, then try again.";
 
+if (!$hasOwnSettings)
+    errorExit($notStartedMessage, 503);
+
 // A disabled app stops coolwsd on its next request
 if ($local && \OCA\RichDocumentsCODE\HostFile::isDisabled())
 {
@@ -518,7 +545,7 @@ if ($local && startsWith($request, '/hosting/discovery') && hostSettingsChanged(
     $local = false;
     if (!restartCoolwsd())
         // The old coolwsd keeps serving until it is stopped by hand
-        $local = @fsockopen("127.0.0.1", 9983, $errno, $errstr, 3);
+        $local = @fsockopen("127.0.0.1", $port, $errno, $errstr, 3);
 }
 
 // Start the appimage if necessary
@@ -534,7 +561,7 @@ if (!$local)
         // A restart may have given up while coolwsd was still stopping, so start it once it is gone
         if (!isCoolwsdRunning() && !startCoolwsd())
             errorExit($notStartedMessage, 503);
-        $local = @fsockopen("127.0.0.1", 9983, $errno, $errstr, 15);
+        $local = @fsockopen("127.0.0.1", $port, $errno, $errstr, 15);
         if ($errno === 111) {
             if($logonce) {
                debug_log("Can't yet connect to socket so sleep");

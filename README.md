@@ -40,6 +40,16 @@ Notes:
 
 **Note:** If FUSE support is not present, a warning (`dlopen(): error loading libfuse.so.2`) will be generated, but then the AppImage will be started with the `--appimage-extract-and-run` parameter automatically as a fallback.
 
+### Port
+
+The CODE Server listens on port 9983 of the local network interface. Set another port, from 1024 to 65535, when a different program uses that one, or when several Nextcloud servers on one machine use the built-in CODE Server. Each of them needs a port of its own:
+
+```
+sudo -u wwwrun php ./occ config:app:set richdocumentscode port --value=9984
+```
+
+The CODE Server moves to the new port once a Nextcloud page has been opened. That closes the documents that are open. Another value is ignored, with a warning in `nextcloud.log`.
+
 ### Temporary directory
 
 The AppImage unpacks itself there when FUSE is not present, and the CODE Server keeps its files, including its log, in a new directory there: `/tmp` by default. Where `/tmp` does not allow running programs, as when it is mounted `noexec` on many shared hosts, or is too small, set another directory. It must exist, inside PHP's `open_basedir` when that is set, the web server user must be able to write to it, and programs must be allowed to run from it. A directory only the web server user can write to is best:
