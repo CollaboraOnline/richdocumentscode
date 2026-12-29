@@ -56,6 +56,26 @@ curl -u admin -X POST -H 'OCS-APIRequest: true' -d value=/path/to/directory http
 
 Use `richdocumentscode_arm64` for the ARM64 app. The CODE Server restarts in the new directory once a Nextcloud page has been opened and Nextcloud Office has checked the server again. A path that is not a directory the web server user can write to is ignored, with a warning in `nextcloud.log`. Delete the setting with `occ config:app:delete richdocumentscode temp_directory` to go back to `/tmp`. Unlike `/tmp`, nothing empties this directory on a reboot: a CODE Server that is killed or that stops with the machine leaves its `coolwsd.*` and `appimage_extracted_*` directories there, which can be removed while it is not running.
 
+### More settings of the CODE Server
+
+An admin can change some settings of the CODE Server, such as the server that checks grammar, with the app setting `coolwsd_options`. It holds a JSON object of settings, named by their path in `coolwsd.xml`:
+
+```
+sudo -u wwwrun php ./occ config:app:set richdocumentscode coolwsd_options --sensitive --value='{"languagetool.enabled": true, "languagetool.base_url": "https://languagetool.example.com/v2"}'
+```
+
+These settings can be changed:
+
+- `languagetool.enabled`, `languagetool.base_url`, `languagetool.user_name`, `languagetool.api_key`, `languagetool.ssl_verification` and `languagetool.allow_user_settings`
+- `deepl.enabled`, `deepl.api_url`, `deepl.auth_key` and `deepl.allow_user_settings`
+- `logging.level`
+- `user_interface.mode`
+- `per_document.idle_timeout_secs`, `per_document.idlesave_duration_secs`, `per_document.autosave_duration_secs`, `per_document.limit_load_secs`, `per_document.limit_convert_secs`, `per_document.limit_virt_mem_mb` and `per_document.limit_file_size_mb`
+
+Any other name, or a value that does not fit, is ignored with a warning in `nextcloud.log`. The [SDK documentation](https://sdk.collaboraonline.com/docs/installation/Configuration.html) describes the settings. LanguageTool and DeepL get the text of the documents they check or translate, and their addresses have to start with `https://`. The CODE Server gets the settings on its command line, so other users with a login on the same machine can see an API key there.
+
+The CODE Server restarts with the new settings once a Nextcloud page has been opened and Nextcloud Office has checked the server again. That closes the documents that are open.
+
 ## Installation
 
 The download is rather big (~300 MB) so it is possible you will experience a time-out if using the web interface to install from the AppStore. Using the OCC command line tool is suggested for reliability:

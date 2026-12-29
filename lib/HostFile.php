@@ -34,10 +34,43 @@ namespace OCA\RichDocumentsCODE;
 //                      that is unset
 //   tmpDirectory       the directory for the AppImage and coolwsd's files, the app's
 //                      temp_directory setting, or "" for the default
+//   options            more coolwsd settings, by their path in coolwsd.xml, from the app's
+//                      coolwsd_options setting; only those in OPTIONS, with their values as text
 // The overwrite settings are for a reverse proxy that changes the protocol, host or path on the
 // way. The class uses plain PHP only, so it works without Nextcloud loaded.
 class HostFile
 {
+    private const FLAG = '/^(true|false)\z/';
+    private const NUMBER = '/^[0-9]{1,9}\z/';
+    private const TEXT = '/^[!-~]*\z/';
+    private const HTTPS_URL = '/^https:\/\/[!-~]+\z/';
+
+    // The coolwsd settings an admin may change in the coolwsd_options setting, each with a regular
+    // expression for its values. The hosts, the network and the containment of documents are not
+    // among them, because this app sets those itself.
+    private const OPTIONS = [
+        'languagetool.enabled' => self::FLAG,
+        'languagetool.base_url' => self::HTTPS_URL,
+        'languagetool.user_name' => self::TEXT,
+        'languagetool.api_key' => self::TEXT,
+        'languagetool.ssl_verification' => self::FLAG,
+        'languagetool.allow_user_settings' => self::FLAG,
+        'deepl.enabled' => self::FLAG,
+        'deepl.api_url' => self::HTTPS_URL,
+        'deepl.auth_key' => self::TEXT,
+        'deepl.allow_user_settings' => self::FLAG,
+        'logging.level' =>
+            '/^(none|fatal|critical|error|warning|notice|information|debug|trace)\z/',
+        'user_interface.mode' => '/^(default|compact|tabbed)\z/',
+        'per_document.idle_timeout_secs' => self::NUMBER,
+        'per_document.idlesave_duration_secs' => self::NUMBER,
+        'per_document.autosave_duration_secs' => self::NUMBER,
+        'per_document.limit_load_secs' => self::NUMBER,
+        'per_document.limit_convert_secs' => self::NUMBER,
+        'per_document.limit_virt_mem_mb' => self::NUMBER,
+        'per_document.limit_file_size_mb' => self::NUMBER,
+    ];
+
     // PHP's temporary directory, which holds the settings directory and held the pid file once
     public static function tmpDirectory(): string
     {
@@ -95,6 +128,12 @@ class HostFile
         return (!file_exists($dir) && !is_link($dir)) || self::isOwnedPlain($dir, true);
     }
 
+    // Whether the name is one of OPTIONS and the value is text that fits it
+    public static function isValidOption($name, $value): bool
+    {
+        return is_string($value) && isset(self::OPTIONS[$name]) && preg_match(self::OPTIONS[$name], $value) === 1;
+    }
+
     public static function isValid($settings): bool
     {
         if (!is_array($settings) || !is_string($settings['fontConfigUrl'] ?? null))
@@ -107,6 +146,11 @@ class HostFile
                 if (!is_string($pattern) || !preg_match('/^[-a-zA-Z0-9.:_\\\\\[\]*]+$/', $pattern))
                     return false;
         }
+        if (!is_array($settings['options'] ?? []))
+            return false;
+        foreach ($settings['options'] ?? [] as $name => $value)
+            if (!self::isValidOption($name, $value))
+                return false;
         // The overwrite settings go into a header, so they are printable ASCII without spaces, and
         // \z rather than $ leaves no room for a final newline
         foreach (['overwriteProtocol', 'overwriteHost', 'overwriteCondAddr', 'proxyPath'] as $key)
