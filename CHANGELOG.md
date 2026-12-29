@@ -1,3 +1,23 @@
+## 26.4.701 - 2026-12-29
+### New feature:
+- Settings form on the page Administration settings > Built-in CODE Server, for the port, the temporary directory and some settings of the CODE Server
+- #209 `coolwsd_options` app setting for LanguageTool, DeepL, the log level, the user interface mode and limits for each document
+- #179 `port` app setting, so that several Nextcloud servers on one machine can use the built-in CODE Server
+- #205 #27 `temp_directory` app setting, for hosts where `/tmp` does not allow running programs or is too small
+- #102 Greek and Hungarian spelling dictionaries
+### Fix:
+- #324 The AppImage starts with FUSE 3 too
+- #364 Closing a document no longer logs an HTTP 500 error. When the CODE Server sends no answer, proxy.php answers 502 or 504 and names the request in the log
+- #366 Name the PHP setting that dropped an uploaded file, such as the content of a paste, and keep the names of the parts of an upload
+- #187 The log of the CODE Server is rotated at 10 MB
+- #52 #264 #269 README: measured memory and disk needs, SELinux, reverse proxy
+### Compatibility:
+- The CODE Server keeps its files, including its log, in the directory `richdocumentscode-<uid>` of the temporary directory, and no longer in the temporary directory itself
+- The cookies of Nextcloud are no longer passed on to the CODE Server
+### AppImage version:
+- Collabora Online Development Edition (CODE) tag [cp-26.04.7-1](https://github.com/CollaboraOnline/online.mirror/releases/tag/cp-26.04.7-1)
+- See also: [CODE 26.04 release notes](https://www.collaboraoffice.com/code-26-04-release-notes/)
+
 ## 26.4.603 - 2026-11-22
 ### Fix:
 - #367 start coolwsd after an app update without waiting five minutes
