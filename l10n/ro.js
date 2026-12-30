@@ -11,6 +11,11 @@ OC.L10N.register(
     "Administration settings > Nextcloud Office" : "Setări de administrare > Nextcloud Office",
     "The Built-in CODE Server is designed to work with the Nextcloud Office app." : "Serverul CODE integrat este conceput să funcționeze cu aplicația Nextcloud Office.",
     "Install it from the Nextcloud App Store." : "Instaleaz-o din magazinul de aplicații Nextcloud.",
-    "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "A apărut o eroare la verificarea instalării aplicației Collabora Online. Poți raporta această eroare\n                cu eticheta: <em>richdocuments-EnabledCheckFailed</em>"
+    "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "A apărut o eroare la verificarea instalării aplicației Collabora Online. Poți raporta această eroare\n                cu eticheta: <em>richdocuments-EnabledCheckFailed</em>",
+    "Server" : "Server",
+    "Port" : "Port",
+    "User name" : "Nume de utilizator",
+    "API key" : "Cheie API",
+    "Save" : "Salvează"
 },
 "nplurals=3; plural=(n==1?0:(((n%100>19)||((n%100==0)&&(n!=0)))?2:1));");

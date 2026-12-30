@@ -7,6 +7,10 @@
     "Your system is x86_64, but you have installed the ARM64 version of the app. Please remove this and" : "Su sistema tuo est x86_64, ma as installadu sa versione ARM64 de s'aplicatzione. Boga·nche·dda e",
     "You have the Collabora Online app enabled. For further information and configuration, please check:" : "S'aplicatzione Collabora Online est ativada. Pro àteras informatziones e cunfiguratziones, controlla:",
     "Install it from the Nextcloud App Store." : "Installa·dda dae sa butega de is aplicatziones de Nextcloud.",
-    "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "B'at àpidu un'errore in sa verìfica de s'installatzione de Collabora Online. Podes sinnalare custu errore\n              cun s'eticheta: <em>richdocuments-EnabledCheckFailed</em>"
+    "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "B'at àpidu un'errore in sa verìfica de s'installatzione de Collabora Online. Podes sinnalare custu errore\n              cun s'eticheta: <em>richdocuments-EnabledCheckFailed</em>",
+    "Server" : "Serbidore",
+    "Port" : "Porta",
+    "API key" : "Crae API",
+    "Save" : "Save"
 },"pluralForm" :"nplurals=2; plural=(n != 1);"
 }

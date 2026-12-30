@@ -10,6 +10,11 @@
     "Administration settings > Nextcloud Office" : "การตั้งค่าการดูแลระบบ > Nextcloud Office",
     "The Built-in CODE Server is designed to work with the Nextcloud Office app." : "เซิร์ฟเวอร์ CODE ในตัวออกแบบมาให้ทำงานร่วมกับแอป Nextcloud Office",
     "Install it from the Nextcloud App Store." : "ติดตั้งได้จาก App Store ของ Nextcloud",
-    "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "เกิดข้อผิดพลาดขณะพยายามตรวจสอบการติดตั้งแอป Collabora Online ของคุณ คุณสามารถรายงานข้อผิดพลาดนี้\n                พร้อมแท็ก: <em>richdocuments-EnabledCheckFailed</em>"
+    "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "เกิดข้อผิดพลาดขณะพยายามตรวจสอบการติดตั้งแอป Collabora Online ของคุณ คุณสามารถรายงานข้อผิดพลาดนี้\n                พร้อมแท็ก: <em>richdocuments-EnabledCheckFailed</em>",
+    "Server" : "เซิร์ฟเวอร์",
+    "Port" : "พอร์ต",
+    "User name" : "ชื่อผู้ใช้",
+    "API key" : "คีย์ API",
+    "Save" : "บันทึก"
 },"pluralForm" :"nplurals=1; plural=0;"
 }

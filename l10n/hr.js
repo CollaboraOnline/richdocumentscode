@@ -11,6 +11,8 @@ OC.L10N.register(
     "Administration settings > Nextcloud Office" : "Administracijske postavke > Nextcloud Office",
     "The Built-in CODE Server is designed to work with the Nextcloud Office app." : "Ugrađeni CODE poslužitelj osmišljen je za rad s aplikacijom Nextcloud Office.",
     "Install it from the Nextcloud App Store." : "Instalirajte iz trgovine Nextcloud App Store.",
-    "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "Došlo je do pogreške pri provjeri vaše instalacije aplikacije Collabora Online. Prijavite pogrešku\n               koristeći se oznakom: <em>richdocuments-EnabledCheckFailed</em>"
+    "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "Došlo je do pogreške pri provjeri vaše instalacije aplikacije Collabora Online. Prijavite pogrešku\n               koristeći se oznakom: <em>richdocuments-EnabledCheckFailed</em>",
+    "Port" : "Port",
+    "API key" : "Ključ API-ja"
 },
 "nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;");

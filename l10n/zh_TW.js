@@ -12,6 +12,10 @@ OC.L10N.register(
     "Administration settings > Nextcloud Office" : "管理設定 > Nextcloud Office",
     "The Built-in CODE Server is designed to work with the Nextcloud Office app." : "內建的 CODE 伺服器旨在與 Nextcloud Office 應用程式一起運作。",
     "Install it from the Nextcloud App Store." : "從Nextcloud 的 App Store安裝它。",
-    "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "嘗試檢查您的 Collabora Online 應用程式安裝時遇到錯誤。您可以使用此標籤\n                回報此錯誤：<em>richdocuments-EnabledCheckFailed</em>"
+    "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "嘗試檢查您的 Collabora Online 應用程式安裝時遇到錯誤。您可以使用此標籤\n                回報此錯誤：<em>richdocuments-EnabledCheckFailed</em>",
+    "Server" : "伺服器",
+    "Port" : "連接埠",
+    "API key" : "API 金鑰",
+    "Save" : "儲存"
 },
 "nplurals=1; plural=0;");

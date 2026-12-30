@@ -12,6 +12,8 @@ OC.L10N.register(
     "Administration settings > Nextcloud Office" : "Socruithe riaracháin > Oifig Nextcloud",
     "The Built-in CODE Server is designed to work with the Nextcloud Office app." : "Tá an Freastalaí CÓD Insuite deartha chun oibriú leis an aip Oifig Nextcloud.",
     "Install it from the Nextcloud App Store." : "Suiteáil é ón Nextcloud Siopa Aip.",
-    "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "Tharla earráid agus tú ag iarraidh do shuiteáil aip Collabora Online a sheiceáil. Is féidir leat an earráid seo a thuairisciú\n                leis an gclib: <em>richdocuments-EnabledCheckFailed</em>"
+    "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "Tharla earráid agus tú ag iarraidh do shuiteáil aip Collabora Online a sheiceáil. Is féidir leat an earráid seo a thuairisciú\n                leis an gclib: <em>richdocuments-EnabledCheckFailed</em>",
+    "Port" : "Port",
+    "API key" : "Eochair API"
 },
 "nplurals=5; plural=(n==1 ? 0 : n==2 ? 1 : n<7 ? 2 : n<11 ? 3 : 4);");

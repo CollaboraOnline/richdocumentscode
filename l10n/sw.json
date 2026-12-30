@@ -9,6 +9,10 @@
     "Administration settings > Nextcloud Office" : "Mipangilio ya Utawala> Ofisi ya Nextcloud",
     "The Built-in CODE Server is designed to work with the Nextcloud Office app." : "Seva ya CODE Iliyojengewa ndani imeundwa kufanya kazi na programu ya Nextcloud Office.",
     "Install it from the Nextcloud App Store." : "Isakinishe kutoka kwa stoo ya Programu la Nextcloud",
-    "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "Hitilafu ilitokea wakati wa kujaribu kuangalia usakinishaji wa programu yako ya Collabora Online. Unaweza kuripoti hitilafu hii\nyenye lebo: <em>richdocuments-EnabledCheckFailed</em>"
+    "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "Hitilafu ilitokea wakati wa kujaribu kuangalia usakinishaji wa programu yako ya Collabora Online. Unaweza kuripoti hitilafu hii\nyenye lebo: <em>richdocuments-EnabledCheckFailed</em>",
+    "Server" : "Seva",
+    "Port" : "Ingilio",
+    "API key" : "Ufunguo wa API",
+    "Save" : "Hifadhi"
 },"pluralForm" :"nplurals=2; plural=(n != 1);"
 }
