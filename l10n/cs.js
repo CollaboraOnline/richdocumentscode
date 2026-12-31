@@ -11,6 +11,12 @@ OC.L10N.register(
     "Administration settings > Nextcloud Office" : "Nastavení pro správu > Nextcloud Office",
     "The Built-in CODE Server is designed to work with the Nextcloud Office app." : "Vestavěný CODE server je navržený pro fungování s aplikací Nextcloud Office.",
     "Install it from the Nextcloud App Store." : "Nainstalujte ji z Nextcloud katalogu aplikací.",
-    "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "Došlo k chybě při pokusu o zkontrolování instalace Collabora Online. Při hlášení chyby použijte štítek: <em>richdocuments-EnabledCheckFailed</em>"
+    "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "Došlo k chybě při pokusu o zkontrolování instalace Collabora Online. Při hlášení chyby použijte štítek: <em>richdocuments-EnabledCheckFailed</em>",
+    "Not set" : "Nenastaveno",
+    "Server" : "Server",
+    "Port" : "Port",
+    "User name" : "Uživatelské jméno",
+    "API key" : "Klíč k aplikačnímu program. rozhraní (API)",
+    "Save" : "Uložit"
 },
 "nplurals=4; plural=(n == 1 && n % 1 == 0) ? 0 : (n >= 2 && n <= 4 && n % 1 == 0) ? 1: (n % 1 != 0 ) ? 2 : 3;");

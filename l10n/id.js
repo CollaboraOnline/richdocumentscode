@@ -12,8 +12,11 @@ OC.L10N.register(
     "The Built-in CODE Server is designed to work with the Nextcloud Office app." : "Server CODE bawaan dirancang untuk bekerja dengan aplikasi Nextcloud Office.",
     "Install it from the Nextcloud App Store." : "Pasang dari Nextcloud App Store.",
     "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "Terjadi kesalahan saat mencoba memeriksa instalasi aplikasi Collabora Online Anda. Anda dapat melaporkan kesalahan ini\n                dengan tag: <em>richdocuments-EnabledCheckFailed</em>",
+    "Not set" : "Belum diatur",
+    "Server" : "Peladen",
     "Port" : "Port",
     "User name" : "Nama pengguna",
-    "API key" : "Kunci API"
+    "API key" : "Kunci API",
+    "Save" : "Simpan"
 },
 "nplurals=1; plural=0;");

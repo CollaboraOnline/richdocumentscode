@@ -1,0 +1,6 @@
+{ "translations": {
+    "Server" : "Bediener",
+    "Port" : "Poort",
+    "Save" : "Stoor"
+},"pluralForm" :"nplurals=2; plural=(n != 1);"
+}

@@ -8,6 +8,7 @@
     "You have the Collabora Online app enabled. For further information and configuration, please check:" : "Program Collabora Online je omogočen. Za nadaljnje podrobnosti in nastavitve preverite:",
     "Install it from the Nextcloud App Store." : "Namestite program iz trgovine Nextcloud.",
     "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "Prišlo je do napake med preverjanjem namestitve Collabora Online. Napako sporočite z navedbo\n                oznake: <em>richdocuments-EnabledCheckFailed</em>",
+    "Not set" : "Ni nastavljeno",
     "Server" : "Strežnik",
     "Port" : "Vrata",
     "API key" : "Ključ API",

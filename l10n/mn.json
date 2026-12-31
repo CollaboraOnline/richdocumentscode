@@ -1,0 +1,7 @@
+{ "translations": {
+    "Server" : "хүлээн авагч",
+    "Port" : "порт",
+    "API key" : "API түлхүүр",
+    "Save" : "Хадгалах"
+},"pluralForm" :"nplurals=2; plural=(n != 1);"
+}

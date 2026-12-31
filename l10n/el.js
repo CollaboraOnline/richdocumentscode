@@ -11,6 +11,12 @@ OC.L10N.register(
     "Administration settings > Nextcloud Office" : "Ρυθμίσεις διαχείρισης > Nextcloud Office",
     "The Built-in CODE Server is designed to work with the Nextcloud Office app." : "Ο ενσωματωμένος διακομιστής CODE σχεδιάστηκε για να λειτουργεί με την εφαρμογή Nextcloud Office.",
     "Install it from the Nextcloud App Store." : "Εγκατάσταση από την αγορά εφαρμογών του Nextcloud.",
-    "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "Παρουσιάστηκε σφάλμα κατά την προσπάθεια ελέγχου της εγκατάστασης της εφαρμογής Collabora Online. Μπορείτε να αναφέρετε αυτό το σφάλμα\nμε την ετικέτα: <em>richdocuments-EnabledCheckFailed</em>"
+    "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "Παρουσιάστηκε σφάλμα κατά την προσπάθεια ελέγχου της εγκατάστασης της εφαρμογής Collabora Online. Μπορείτε να αναφέρετε αυτό το σφάλμα\nμε την ετικέτα: <em>richdocuments-EnabledCheckFailed</em>",
+    "Not set" : "Δεν ορίστηκε",
+    "Server" : "Διακομιστής",
+    "Port" : "Θύρα",
+    "User name" : "Όνομα χρήστη",
+    "API key" : "Κλειδί API",
+    "Save" : "Αποθήκευση"
 },
 "nplurals=2; plural=(n != 1);");

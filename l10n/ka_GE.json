@@ -1,0 +1,7 @@
+{ "translations": {
+    "Server" : "სერვერი",
+    "Port" : "პორტი",
+    "API key" : "API გასაღები",
+    "Save" : "Save"
+},"pluralForm" :"nplurals=2; plural=(n!=1);"
+}

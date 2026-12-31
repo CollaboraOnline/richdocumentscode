@@ -1,0 +1,7 @@
+{ "translations": {
+    "Server" : "Serveri",
+    "Port" : "Porta",
+    "API key" : "Kyç API",
+    "Save" : "Save"
+},"pluralForm" :"nplurals=2; plural=(n != 1);"
+}

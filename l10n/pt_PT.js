@@ -10,6 +10,7 @@ OC.L10N.register(
     "The Built-in CODE Server is designed to work with the Nextcloud Office app." : "O servidor CODE integrado foi projetado para funcionar com o aplicativo Nextcloud Office.",
     "Install it from the Nextcloud App Store." : "Instale-o pela Loja de Aplicativos Nextcloud.",
     "An error occurred while trying to check your Collabora Online app installation. You may report this error\n                with the tag: <em>richdocuments-EnabledCheckFailed</em>" : "Ocorreu um erro ao verificar a instalação do aplicativo Collabora Online. Você pode relatar este erro\n                com o rótulo: <em>richdocuments-EnabledCheckFailed</em>",
+    "Not set" : "Não definido",
     "Server" : "Servidor",
     "Port" : "Porta",
     "API key" : "Chave API",
